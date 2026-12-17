@@ -5,6 +5,7 @@
 
 import { requestInit } from './request.js'
 import { summarizeCandidates, summarizeStats } from './stats.js'
+import { useOwnGamepadAnnouncements } from './gamepads.js'
 
 const $ = (id) => document.getElementById(id)
 
@@ -32,6 +33,7 @@ let keepaliveTimer
 let statsTimer
 let lastStats
 let iceInfo
+let gamepadAnnouncements
 
 // ---------- helper API ----------
 
@@ -253,6 +255,7 @@ async function startPlayer() {
         input_legacykeyboard: false,
     })
     player.bind()
+    gamepadAnnouncements = useOwnGamepadAnnouncements(player)
     iceInfo = { local: undefined, remote: undefined }
     watchPeerConnection(player._webrtcClient)
 
@@ -344,6 +347,10 @@ function startKeepalive() {
 async function endSession(callStop = true) {
     clearInterval(keepaliveTimer)
     clearInterval(statsTimer)
+    if (gamepadAnnouncements) {
+        gamepadAnnouncements.stop()
+        gamepadAnnouncements = undefined
+    }
     if (player) {
         try { player.close() } catch { /* already closed */ }
         player = undefined
