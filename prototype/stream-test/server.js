@@ -75,7 +75,8 @@ const handler = createRouter({
         'POST /api/auth/start': async () => auth.startDeviceCode(),
         'POST /api/auth/signout': async () => { auth.signOut(); return { ok: true } },
         'GET /api/consoles': async () => ({ consoles: await listConsoles() }),
-        'POST /api/sessions': async ({ body }) => sessions.start(String(body.serverId || '')),
+        'GET /api/sessions': async () => ({ sessions: sessions.list() }),
+        'POST /api/sessions': async ({ body }) => sessions.start(String(body.serverId || ''), { view: body.view, owner: body.owner }),
         'GET /api/sessions/:id': async ({ params }) => sessions.get(params.id) ?? notFound(),
         'POST /api/sessions/:id/sdp': async ({ params, body }) => (await known(params.id)).sendSdp(params.id, String(body.sdp || '')),
         'POST /api/sessions/:id/chatsdp': async ({ params, body }) => (await known(params.id)).sendChatSdp(params.id, String(body.sdp || '')),
@@ -89,6 +90,7 @@ async function known(sessionId) {
     if (!sessions.has(sessionId)) {
         notFound()
     }
+    sessions.touch(sessionId)
     return getClient()
 }
 
@@ -104,6 +106,7 @@ server.listen(PORT, HOST, async () => {
     console.log('')
     console.log('  Cooked stream test')
     console.log('  Open http://' + HOST + ':' + PORT + ' in Chrome or Edge.')
+    console.log('  OBS Browser Source URL: http://' + HOST + ':' + PORT + '/obs')
     console.log('  Sign-in is saved to: ' + auth.tokenFile)
     console.log('  Press Ctrl+C to stop.')
     console.log('')

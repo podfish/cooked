@@ -116,3 +116,15 @@ test('the page\'s own POST with no body is accepted (sign-in button)', async () 
     })
     assert.equal(called, true)
 })
+
+test('serves the OBS view at /obs', async () => {
+    await withServer({}, async (port) => {
+        const res = await request(port, { path: '/obs' })
+        assert.equal(res.status, 200)
+        assert.match(res.body, /Cooked: OBS view/)
+        assert.match(res.body, /obs\.js/)
+        const script = await request(port, { path: '/obs.js' })
+        assert.equal(script.status, 200)
+        assert.match(String(script.headers['content-type']), /javascript/)
+    })
+})

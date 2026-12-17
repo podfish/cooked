@@ -63,3 +63,46 @@ test('stop forgets the session and tells the service', async () => {
     assert.equal(manager.has('S-1'), false)
     assert.deepEqual(client.calls.at(-1), ['stop', 'S-1'])
 })
+
+test('list shows which window started each session', async () => {
+    const client = fakeClient([])
+    const manager = new SessionManager({ getClient: async () => client, getMsalUserToken: async () => 'x', pollMs: 1000 })
+    await manager.start('F400AA', { view: 'obs', owner: 'tab-1' })
+    assert.deepEqual(manager.list().map((s) => [s.id, s.serverId, s.view, s.owner]), [['S-1', 'F400AA', 'obs', 'tab-1']])
+    manager.stopAllTimers()
+})
+
+test('labels are cleaned and default to the test page', async () => {
+    const client = fakeClient([])
+    const manager = new SessionManager({ getClient: async () => client, getMsalUserToken: async () => 'x', pollMs: 1000 })
+    await manager.start('F400AA', { owner: '<script>tab 1' })
+    const [s] = manager.list()
+    assert.equal(s.view, 'page')
+    assert.equal(s.owner, 'scripttab1')
+    manager.stopAllTimers()
+})
+
+test('a session nobody asks about goes stale and is stopped', async () => {
+    let now = 1000
+    const client = fakeClient([])
+    const manager = new SessionManager({ getClient: async () => client, getMsalUserToken: async () => 'x', pollMs: 1000, staleMs: 100, now: () => now })
+    await manager.start('F400AA', { view: 'obs', owner: 'tab-1' })
+    now += 80
+    manager.touch('S-1')
+    now += 80
+    assert.equal(manager.list().length, 1, 'a keepalive keeps it')
+    now += 101
+    assert.deepEqual(manager.list(), [])
+    assert.equal(manager.has('S-1'), false)
+    await waitFor(() => client.calls.some((c) => c[0] === 'stop'))
+    manager.stopAllTimers()
+})
+
+test('a failed session is not listed as in use but can still be read', async () => {
+    const client = fakeClient([{ state: 'Failed', errorDetails: { code: 'X', message: 'y' } }])
+    const manager = new SessionManager({ getClient: async () => client, getMsalUserToken: async () => 'x', pollMs: 1 })
+    await manager.start('F400AA')
+    await waitFor(() => manager.get('S-1').playerState === 'failed')
+    assert.deepEqual(manager.list(), [])
+    assert.equal(manager.get('S-1').errorDetails.code, 'X')
+})

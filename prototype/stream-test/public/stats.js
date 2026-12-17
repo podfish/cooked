@@ -25,6 +25,9 @@ export function summarizeStats(report, previous) {
         }
         if (s.type === 'inbound-rtp' && s.kind === 'audio') {
             out.audioReceiving = (s.packetsReceived || 0) > 0
+            if (s.jitterBufferEmittedCount > 0) {
+                out.audioJitterMs = Math.round((s.jitterBufferDelay / s.jitterBufferEmittedCount) * 1000)
+            }
         }
         if (s.type === 'candidate-pair' && s.nominated && s.state === 'succeeded' && s.currentRoundTripTime !== undefined) {
             out.rttMs = Math.round(s.currentRoundTripTime * 1000)
@@ -61,4 +64,17 @@ export function summarizeCandidates(candidates) {
     }
     const typeText = Object.entries(types).map(([t, n]) => n + ' ' + t).join(', ') || 'none'
     return { typeText, addresses }
+}
+
+/**
+ * How far sound runs ahead of the picture inside the browser, from the two
+ * buffer delays: positive means sound plays before the matching picture. It
+ * covers only the browser's buffers, not OBS's own audio buffering or the
+ * picture's decode time, so treat it as a hint and check lip-sync by eye.
+ */
+export function audioLeadMs(stats) {
+    if (stats.jitterMs === undefined || stats.audioJitterMs === undefined) {
+        return undefined
+    }
+    return stats.jitterMs - stats.audioJitterMs
 }

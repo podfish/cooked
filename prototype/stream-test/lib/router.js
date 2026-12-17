@@ -16,6 +16,9 @@ const MIME = {
 
 const MAX_BODY = 256 * 1024
 
+// Short addresses for the pages: / is the test page, /obs the view for OBS.
+const PAGES = { '/': 'index.html', '/obs': 'obs.html' }
+
 /**
  * @param {object} opts
  * @param {string} opts.host
@@ -58,7 +61,7 @@ export function createRouter({ host, port, publicDir, vendorFiles = {}, api }) {
         if (vendorFiles[url.pathname]) {
             return sendFile(res, vendorFiles[url.pathname])
         }
-        const rel = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname).replace(/^\/+/, '')
+        const rel = PAGES[url.pathname] ?? decodeURIComponent(url.pathname).replace(/^\/+/, '')
         const file = path.resolve(publicDir, rel)
         if (!file.startsWith(path.resolve(publicDir) + path.sep)) {
             return send(res, 404, { error: 'Not found' })

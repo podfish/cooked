@@ -40,6 +40,15 @@ Then:
 - Controllers: the console's own controller stays in charge by default, even if you turn it on after the stream starts. Tick **Use this PC's controller** to play with a controller on this PC (press a button on it once); untick it, or press **Disconnect this PC's controller**, to hand control back. Each new stream starts with the box unticked.
 - Picture size and frame rate in the Checks box.
 
+## Use it in OBS
+
+The helper also serves an **OBS view** at `http://127.0.0.1:5280/obs`: the console's picture and sound with nothing around it, for an OBS Browser Source. It starts by itself with the saved sign-in.
+
+1. Stop the stream on this page first (the console streams to one window at a time).
+2. In OBS, add a **Browser** source with the URL `http://127.0.0.1:5280/obs` (or press **Copy OBS link** next to your console), 1920 × 1080, custom frame rate 60, and **Control audio via OBS** on.
+
+Full steps, options and what to check: [The console stream in OBS](../../docs/obs-browser-source.md).
+
 ## PC on a different network from the Xbox
 
 If the PC and the Xbox are on different subnets (for example a laptop on one Wi-Fi network and the Xbox on a wired VLAN), two things have to be in place, or the page stays on "Connecting to the console…":

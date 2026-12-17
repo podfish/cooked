@@ -3,9 +3,8 @@
 // -> wait until the helper says the console is ready -> create the
 // xbox-xcloud-player, exchange SDP and ICE through the helper -> keepalive.
 
-import { requestInit } from './request.js'
 import { summarizeCandidates, summarizeStats } from './stats.js'
-import { useOwnGamepadAnnouncements } from './gamepads.js'
+import { api, connectPlayer, explain, sleep, startKeepalive, tabOwnerId, waitForConsole } from './stream-session.js'
 
 const $ = (id) => document.getElementById(id)
 
@@ -30,9 +29,11 @@ const ui = {
     stageEmpty: $('stage-empty'),
 }
 
+const owner = tabOwnerId(sessionStorage)
+
 let player
 let sessionId
-let keepaliveTimer
+let stopKeepalive = () => {}
 let statsTimer
 let lastStats
 let iceInfo
@@ -40,34 +41,9 @@ let gamepadAnnouncements
 
 // ---------- helper API ----------
 
-async function api(method, path, body) {
-    const response = await fetch(path, requestInit(method, body))
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) {
-        const error = new Error(data.error || ('HTTP ' + response.status))
-        error.details = data
-        throw error
-    }
-    return data
-}
-
 function setStatus(text, kind = '') {
     ui.status.textContent = text
     ui.status.className = kind
-}
-
-function explain(error) {
-    const d = error.details || {}
-    let text = error.message
-    if (d.upstreamBody) {
-        try {
-            const body = JSON.parse(d.upstreamBody)
-            text += ' (' + (body.code || '') + ' ' + (body.message || body.description || '') + ')'
-        } catch {
-            text += ' (' + d.upstreamBody.slice(0, 200) + ')'
-        }
-    }
-    return text
 }
 
 // ---------- sign-in ----------
@@ -173,7 +149,13 @@ async function loadConsoles() {
             button.type = 'button'
             button.textContent = 'Start stream'
             button.addEventListener('click', () => startSession(c.id, c.name))
-            li.append(name, meta, button)
+            const obsLink = document.createElement('button')
+            obsLink.type = 'button'
+            obsLink.className = 'secondary'
+            obsLink.textContent = 'Copy OBS link'
+            obsLink.title = 'The address to paste into an OBS Browser Source for this console'
+            obsLink.addEventListener('click', () => copyObsLink(c.id, obsLink))
+            li.append(name, meta, button, obsLink)
             ui.consoleList.append(li)
         }
     } catch (error) {
@@ -182,6 +164,16 @@ async function loadConsoles() {
 }
 
 $('consoles-refresh').addEventListener('click', loadConsoles)
+
+async function copyObsLink(serverId, button) {
+    const url = location.origin + '/obs?console=' + encodeURIComponent(serverId)
+    try {
+        await navigator.clipboard.writeText(url)
+        button.textContent = 'OBS link copied'
+    } catch {
+        button.textContent = url
+    }
+}
 
 // Chrome and Edge hide this PC's local address from WebRTC unless the page has
 // microphone or camera permission. A console on another network segment can
@@ -210,14 +202,31 @@ $('manual-form').addEventListener('submit', (event) => {
 // ---------- session ----------
 
 async function startSession(serverId, name) {
+    // The console streams to one window at a time. Starting here while OBS (or
+    // another tab) plays this console cuts that stream off.
+    try {
+        const { sessions } = await api('GET', '/api/sessions')
+        const other = sessions.find((s) => s.serverId === serverId && s.owner !== owner)
+        if (other) {
+            const where = other.view === 'obs' ? 'OBS' : 'another browser tab'
+            if (!window.confirm(where + ' is playing this console now. The console streams to one window at a time, so starting here will cut ' + where + ' off. Start here anyway?')) {
+                return
+            }
+        }
+    } catch (error) {
+        console.warn('Could not check for other streams:', error)
+    }
+
     setStatus('Asking ' + name + ' to start remote play…')
     ui.networkHelp.hidden = true
     ui.consoles.hidden = true
     try {
-        const session = await api('POST', '/api/sessions', { serverId })
+        const session = await api('POST', '/api/sessions', { serverId, view: 'page', owner })
         sessionId = session.id
         ui.controls.hidden = false
-        await waitForConsole()
+        await waitForConsole(sessionId, (state, seconds) => {
+            setStatus('Waiting for the console (' + state + ', ' + seconds + 's)…')
+        })
         await startPlayer()
     } catch (error) {
         setStatus('Stream did not start: ' + explain(error), 'error')
@@ -225,101 +234,36 @@ async function startSession(serverId, name) {
     }
 }
 
-async function waitForConsole() {
-    const started = Date.now()
-    for (;;) {
-        const s = await api('GET', '/api/sessions/' + sessionId)
-        if (s.playerState === 'started') {
-            return
-        }
-        if (s.playerState === 'failed') {
-            const d = s.errorDetails || {}
-            let hint = ''
-            if (d.code === 'WNSError' && String(d.message).includes('WaitingForServerToRegister')) {
-                hint = ' The console is not connected to Xbox network. Check it is on (or in sleep mode) and remote features are on.'
-            }
-            const error = new Error('[' + (d.code || 'Failed') + '] ' + (d.message || '') + hint)
-            throw error
-        }
-        setStatus('Waiting for the console (' + s.state + ', ' + Math.round((Date.now() - started) / 1000) + 's)…')
-        await sleep(1000)
-    }
-}
-
 async function startPlayer() {
     setStatus('Console ready. Connecting the stream…')
     ui.stageEmpty.hidden = true
-
-    const XPlayer = window.xCloudPlayer.default
-    player = new XPlayer('stream', {
-        ui_systemui: [],
-        input_touch: false,
-        input_mousekeyboard: false,
-        input_legacykeyboard: false,
-    })
-    player.bind()
-    gamepadAnnouncements = useOwnGamepadAnnouncements(player, window, { enabled: ui.usePcController.checked })
     iceInfo = { local: undefined, remote: undefined }
-    watchPeerConnection(player._webrtcClient)
 
-    player.getEventBus().on('connectionstate', (event) => {
-        if (event.state === 'connected') {
-            setStatus('Streaming. Check the TV, the delay and the sound.', 'ok')
-            startKeepalive()
-        } else if (event.state === 'connecting' || event.state === 'new') {
-            setStatus('Connecting to the console…')
-        } else if (event.state === 'failed' || event.state === 'disconnected' || event.state === 'closed') {
-            setStatus('Stream ' + event.state + '.', event.state === 'closed' ? '' : 'error')
-        }
+    const connection = await connectPlayer({
+        sessionId,
+        elementId: 'stream',
+        gamepadsEnabled: ui.usePcController.checked,
+        onPeerConnection: watchPeerConnection,
+        onCreated: (created) => {
+            player = created.player
+            gamepadAnnouncements = created.gamepads
+        },
+        onConnectionState: (state) => {
+            if (state === 'connected') {
+                setStatus('Streaming. Check the TV, the delay and the sound.', 'ok')
+                stopKeepalive()
+                stopKeepalive = startKeepalive(sessionId)
+            } else if (state === 'connecting' || state === 'new') {
+                setStatus('Connecting to the console…')
+            } else if (state === 'failed' || state === 'disconnected' || state === 'closed') {
+                setStatus('Stream ' + state + '.', state === 'closed' ? '' : 'error')
+            }
+        },
     })
-
-    // The player renegotiates once for the chat (mic) channel.
-    player.setSdpHandler(async (_client, offer) => {
-        try {
-            const answer = await api('POST', '/api/sessions/' + sessionId + '/chatsdp', { sdp: offer.sdp })
-            player.setRemoteOffer(answer.sdp)
-        } catch (error) {
-            console.warn('Chat renegotiation failed (stream can still play):', error)
-        }
-    })
-
-    const offer = await player.createOffer()
-    const answer = await api('POST', '/api/sessions/' + sessionId + '/sdp', { sdp: offer.sdp })
-    player.setRemoteOffer(answer.sdp)
-
-    // Give the browser up to 3 seconds to finish finding its own addresses,
-    // so the console gets the full list in one go.
-    await waitForIceGathering(player._webrtcClient, 3000)
-    const candidates = player.getIceCandidates().map((c) => ({ candidate: c.candidate, sdpMLineIndex: c.sdpMLineIndex, sdpMid: c.sdpMid }))
-    const remote = await api('POST', '/api/sessions/' + sessionId + '/ice', { candidates })
-    iceInfo.local = summarizeCandidates(candidates)
-    iceInfo.remote = summarizeCandidates(remote)
-    console.log('[cooked] Sent our ICE candidates:', candidates)
-    console.log('[cooked] Console ICE candidates:', remote)
-    player.setIceCandidates(remote)
+    iceInfo.local = summarizeCandidates(connection.iceInfo.candidates)
+    iceInfo.remote = summarizeCandidates(connection.iceInfo.remote)
     // Show the Checks box now, so a stuck connection shows why.
     startStats()
-}
-
-function waitForIceGathering(pc, timeoutMs) {
-    return new Promise((resolve) => {
-        if (!pc || pc.iceGatheringState === 'complete') {
-            resolve()
-            return
-        }
-        const done = () => {
-            clearTimeout(timer)
-            pc.removeEventListener('icegatheringstatechange', check)
-            resolve()
-        }
-        const check = () => {
-            if (pc.iceGatheringState === 'complete') {
-                done()
-            }
-        }
-        const timer = setTimeout(done, timeoutMs)
-        pc.addEventListener('icegatheringstatechange', check)
-    })
 }
 
 function watchPeerConnection(pc) {
@@ -340,15 +284,9 @@ function watchPeerConnection(pc) {
     })
 }
 
-function startKeepalive() {
-    clearInterval(keepaliveTimer)
-    keepaliveTimer = setInterval(() => {
-        api('POST', '/api/sessions/' + sessionId + '/keepalive').catch((error) => console.warn('Keepalive failed:', error))
-    }, 30 * 1000)
-}
-
 async function endSession(callStop = true) {
-    clearInterval(keepaliveTimer)
+    stopKeepalive()
+    stopKeepalive = () => {}
     clearInterval(statsTimer)
     if (gamepadAnnouncements) {
         gamepadAnnouncements.stop()
@@ -453,10 +391,6 @@ async function updateStats() {
         dd.textContent = String(v)
         return [dt, dd]
     }))
-}
-
-function sleep(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 // ---------- start ----------
