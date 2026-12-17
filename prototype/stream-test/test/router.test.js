@@ -100,3 +100,19 @@ test('API errors come back as JSON with the upstream status', async () => {
         assert.equal(body.upstreamStatus, 400)
     })
 })
+
+test('the page\'s own POST with no body is accepted (sign-in button)', async () => {
+    const { requestInit } = await import('../public/request.js')
+    let called = false
+    await withServer({ 'POST /api/auth/start': async () => { called = true; return { ok: true } } }, async (port) => {
+        const init = requestInit('POST')
+        const res = await request(port, {
+            method: init.method,
+            path: '/api/auth/start',
+            headers: { ...init.headers, origin: 'http://127.0.0.1:' + port, 'sec-fetch-site': 'same-origin' },
+            body: init.body,
+        })
+        assert.equal(res.status, 200)
+    })
+    assert.equal(called, true)
+})

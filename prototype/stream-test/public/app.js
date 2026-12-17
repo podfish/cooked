@@ -3,6 +3,7 @@
 // -> wait until the helper says the console is ready -> create the
 // xbox-xcloud-player, exchange SDP and ICE through the helper -> keepalive.
 
+import { requestInit } from './request.js'
 import { summarizeStats } from './stats.js'
 
 const $ = (id) => document.getElementById(id)
@@ -32,11 +33,7 @@ let lastStats
 // ---------- helper API ----------
 
 async function api(method, path, body) {
-    const response = await fetch(path, {
-        method,
-        headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-    })
+    const response = await fetch(path, requestInit(method, body))
     const data = await response.json().catch(() => ({}))
     if (!response.ok) {
         const error = new Error(data.error || ('HTTP ' + response.status))
