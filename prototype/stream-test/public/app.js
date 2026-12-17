@@ -68,7 +68,7 @@ function explain(error) {
 
 async function refreshStatus() {
     const s = await api('GET', '/api/status')
-    ui.signin.hidden = s.state === 'signed-in'
+    ui.signin.hidden = s.state === 'signed-in' || s.state === 'resuming'
     ui.consoles.hidden = s.state !== 'signed-in' || sessionId !== undefined
 
     if (s.state === 'waiting-for-code' && s.deviceCode) {
@@ -425,7 +425,12 @@ function sleep(ms) {
 
 async function main() {
     try {
-        const s = await refreshStatus()
+        let s = await refreshStatus()
+        while (s.state === 'resuming') {
+            setStatus('Loading your saved sign-in…')
+            await new Promise((resolve) => setTimeout(resolve, 1000))
+            s = await refreshStatus()
+        }
         if (s.state === 'signed-in') {
             await loadConsoles()
         } else {

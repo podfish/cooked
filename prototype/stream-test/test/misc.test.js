@@ -56,3 +56,20 @@ test('summarizeStats counts candidate pair states and reads the handshake state'
     assert.deepEqual(out.pairs, { failed: 2, succeeded: 1 })
     assert.equal(out.dtlsState, 'connected')
 })
+
+test('resume reports "resuming" while the saved sign-in is refreshed', async () => {
+    const { Auth } = await import('../lib/auth.js')
+    const fs = await import('node:fs')
+    const os = await import('node:os')
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cooked-auth-'))
+    const auth = new Auth(path.join(dir, 'tokens.json'))
+    let release
+    auth.hasSavedSignIn = () => true
+    auth._loadStreamingToken = () => new Promise((resolve) => { release = () => { auth.state = 'signed-in'; resolve() } })
+    const done = auth.resume()
+    assert.equal(auth.status().state, 'resuming')
+    release()
+    assert.equal(await done, true)
+    assert.equal(auth.status().state, 'signed-in')
+    fs.rmSync(dir, { recursive: true, force: true })
+})

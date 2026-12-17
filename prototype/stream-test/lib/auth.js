@@ -33,7 +33,7 @@ export class Auth {
         this._store.load(tokenFile, true)
         this._msal = new Msal(this._store)
 
-        this.state = 'signed-out' // signed-out | waiting-for-code | signed-in | error
+        this.state = 'signed-out' // signed-out | resuming | waiting-for-code | signed-in | error
         this.deviceCode = undefined // { user_code, verification_uri, expires_at }
         this.error = undefined
         this.streaming = undefined // { baseUri, token } for xHome
@@ -48,6 +48,9 @@ export class Auth {
         if (!this.hasSavedSignIn()) {
             return false
         }
+        // Refreshing the saved tokens takes a few seconds. Say so, so a page
+        // opened in the meantime waits instead of asking to sign in again.
+        this.state = 'resuming'
         try {
             await this._loadStreamingToken()
             return true
