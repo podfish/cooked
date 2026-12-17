@@ -2,8 +2,14 @@
 // Kept apart from app.js so it can be tested in Node.
 
 export function summarizeStats(report, previous) {
-    const out = { _raw: {} }
+    const out = { _raw: {}, pairs: {} }
     report.forEach((s) => {
+        if (s.type === 'candidate-pair') {
+            out.pairs[s.state] = (out.pairs[s.state] || 0) + 1
+        }
+        if (s.type === 'transport' && s.dtlsState) {
+            out.dtlsState = s.dtlsState
+        }
         if (s.type === 'inbound-rtp' && s.kind === 'video') {
             out.width = s.frameWidth
             out.height = s.frameHeight

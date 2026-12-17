@@ -176,6 +176,23 @@ async function loadConsoles() {
 }
 
 $('consoles-refresh').addEventListener('click', loadConsoles)
+
+// Chrome and Edge hide this PC's local address from WebRTC unless the page has
+// microphone or camera permission. A console on another network segment can
+// then only learn the address from incoming checks. Granting the microphone
+// once makes the browser offer the real address. Nothing is recorded: the
+// microphone is closed straight away.
+$('reveal-address').addEventListener('click', async () => {
+    const button = $('reveal-address')
+    try {
+        const media = await navigator.mediaDevices.getUserMedia({ audio: true })
+        media.getTracks().forEach((t) => t.stop())
+        button.textContent = 'Local address shared. Start the stream again.'
+        button.disabled = true
+    } catch (error) {
+        button.textContent = 'Microphone permission was not given (' + error.name + ')'
+    }
+})
 $('manual-form').addEventListener('submit', (event) => {
     event.preventDefault()
     const id = $('manual-id').value.trim()
@@ -385,6 +402,8 @@ async function updateStats() {
         ['Buffer delay', out.jitterMs !== undefined ? out.jitterMs + ' ms' : '…'],
         ['Frames dropped', out.dropped ?? '…'],
         ['Network link', pc.iceConnectionState + ' (' + pc.connectionState + ')'],
+        ['Paths tried', Object.entries(out.pairs).map(([state, n]) => n + ' ' + state).join(', ') || 'none yet'],
+        ['Encryption handshake', out.dtlsState || '…'],
         ['Your side offered', iceInfo && iceInfo.local ? iceInfo.local.typeText : '…'],
         ['Console offered', iceInfo && iceInfo.remote ? iceInfo.remote.typeText + ': ' + iceInfo.remote.addresses.join(', ') : '…'],
         ['Sound', !out.audioReceiving ? 'no audio yet' : (audio && audio.paused ? 'arriving, but paused: press Play sound' : 'arriving')],

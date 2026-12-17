@@ -44,3 +44,15 @@ test('summarizeCandidates counts types and lists addresses', async () => {
     assert.equal(out.typeText, '1 host (hidden by browser), 1 srflx, 1 host')
     assert.deepEqual(out.addresses, ['4f1c2b0e-aaaa.local:54321', '203.0.113.7:54321', '192.168.1.40:9002'])
 })
+
+test('summarizeStats counts candidate pair states and reads the handshake state', () => {
+    const report = new Map([
+        ['p1', { type: 'candidate-pair', state: 'failed' }],
+        ['p2', { type: 'candidate-pair', state: 'failed' }],
+        ['p3', { type: 'candidate-pair', state: 'succeeded', nominated: true, currentRoundTripTime: 0.01 }],
+        ['t', { type: 'transport', dtlsState: 'connected' }],
+    ])
+    const out = summarizeStats(report)
+    assert.deepEqual(out.pairs, { failed: 2, succeeded: 1 })
+    assert.equal(out.dtlsState, 'connected')
+})
