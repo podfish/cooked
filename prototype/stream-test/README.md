@@ -39,6 +39,15 @@ Then:
 - Sound plays on the PC.
 - Picture size and frame rate in the Checks box.
 
+## PC on a different network from the Xbox
+
+If the PC and the Xbox are on different subnets (for example a laptop on one Wi-Fi network and the Xbox on a wired VLAN), two things have to be in place, or the page stays on "Connecting to the console…":
+
+1. **A firewall rule to the Xbox's own zone.** Allow UDP from the PC to the Xbox's address, and make the rule's destination the firewall zone the Xbox's network actually belongs to. On OpenWrt, check which zone holds the Xbox's interface before you pick it; a rule aimed at the wrong zone matches nothing. Replies must come back from the Xbox's own address, not a masqueraded one.
+2. **Share this PC's local address.** Open **PC on a different network from the Xbox?** under the console list and press **Share this PC's local address** before you press Start. The browser hides the PC's local address unless the page may use the microphone; the page asks once and closes the microphone straight away. Checks should then show real host addresses under "Your side offered" instead of "hidden by browser".
+
+The Checks box helps here: "Network link" shows whether the two sides found each other, and "Paths tried" shows how many routes were tried and how they ended.
+
 ## Where sign-in is kept
 
 The sign-in is saved outside the repo, in your user profile:
