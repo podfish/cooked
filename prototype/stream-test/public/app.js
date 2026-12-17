@@ -12,6 +12,8 @@ const $ = (id) => document.getElementById(id)
 const ui = {
     status: $('status'),
     networkHelp: $('network-help'),
+    usePcController: $('use-pc-controller'),
+    controllerHint: $('controller-hint'),
     signin: $('signin'),
     signinStart: $('signin-start'),
     deviceCode: $('devicecode'),
@@ -255,7 +257,7 @@ async function startPlayer() {
         input_legacykeyboard: false,
     })
     player.bind()
-    gamepadAnnouncements = useOwnGamepadAnnouncements(player)
+    gamepadAnnouncements = useOwnGamepadAnnouncements(player, window, { enabled: ui.usePcController.checked })
     iceInfo = { local: undefined, remote: undefined }
     watchPeerConnection(player._webrtcClient)
 
@@ -351,6 +353,11 @@ async function endSession(callStop = true) {
         gamepadAnnouncements.stop()
         gamepadAnnouncements = undefined
     }
+    // Every stream starts with the console's own controller in charge.
+    if (ui.usePcController.checked) {
+        ui.usePcController.checked = false
+        ui.usePcController.dispatchEvent(new Event('change'))
+    }
     if (player) {
         try { player.close() } catch { /* already closed */ }
         player = undefined
@@ -373,6 +380,16 @@ $('stop').addEventListener('click', async () => {
 
 $('fullscreen').addEventListener('click', () => {
     $('stream-holder').requestFullscreen?.()
+})
+
+ui.usePcController.addEventListener('change', () => {
+    const use = ui.usePcController.checked
+    if (gamepadAnnouncements) {
+        gamepadAnnouncements.setEnabled(use)
+    }
+    ui.controllerHint.textContent = use
+        ? "This PC's controller is connected to the console. Press a button on it if the console hasn't seen it yet. Untick to hand control back to the console's controller."
+        : "The console's own controller is in charge. Tick the box to play with a controller on this PC instead; untick it to hand control back."
 })
 
 $('unmute').addEventListener('click', () => {

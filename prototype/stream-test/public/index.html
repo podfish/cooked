@@ -56,7 +56,8 @@
                 <button id="stop" type="button">Stop stream</button>
                 <button id="fullscreen" type="button" class="secondary">Full screen</button>
                 <button id="unmute" type="button" class="secondary">Play sound</button>
-                <p class="hint">A controller connected to this PC also sends input to the console. Your couch controller keeps working as before.</p>
+                <label class="toggle"><input id="use-pc-controller" type="checkbox"> Use this PC's controller</label>
+                <p class="hint" id="controller-hint">The console's own controller is in charge. Tick the box to play with a controller on this PC instead; untick it to hand control back.</p>
             </section>
 
             <section id="stats-box" hidden>

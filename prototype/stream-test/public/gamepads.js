@@ -1,16 +1,19 @@
-// Tells the console about this PC's controllers only when they really exist.
+// Decides which of this PC's controllers the console hears about.
 //
 // xbox-xcloud-player announces a streamed controller 0 as soon as the stream's
 // control channel opens, even when this PC has no controller. The console then
 // has a streamed controller before the couch controller is turned on, and the
 // game keeps that first one, so the couch controller only drives the Xbox menus.
-// This announcer replaces the library's announcements: a controller is announced
-// when the browser reports it, and announced removed when it goes or the stream
-// stops.
+//
+// By default the console's own controller stays in charge: nothing is announced
+// and no input from this PC's controllers is sent. Only when the user turns on
+// "Use this PC's controller" are this PC's controllers announced (and their
+// input sent); turning it off announces them removed again.
 
-export function createGamepadAnnouncer({ getGamepads, announce }) {
+export function createGamepadAnnouncer({ getGamepads, announce, enabled = false }) {
     const announced = new Set()
     let running = false
+    let useThisPc = enabled
 
     function connectedIndexes() {
         const pads = Array.from(getGamepads() || [])
@@ -21,7 +24,7 @@ export function createGamepadAnnouncer({ getGamepads, announce }) {
         if (!running) {
             return
         }
-        const present = new Set(connectedIndexes())
+        const present = new Set(useThisPc ? connectedIndexes() : [])
         for (const index of present) {
             if (!announced.has(index)) {
                 announced.add(index)
@@ -42,6 +45,13 @@ export function createGamepadAnnouncer({ getGamepads, announce }) {
             sync()
         },
         sync,
+        setEnabled(value) {
+            useThisPc = Boolean(value)
+            sync()
+        },
+        get enabled() {
+            return useThisPc
+        },
         stop() {
             if (!running) {
                 return
@@ -59,14 +69,15 @@ export function createGamepadAnnouncer({ getGamepads, announce }) {
 }
 
 // Hooks the announcer into a player's control channel. Call after player.bind().
-export function useOwnGamepadAnnouncements(player, win = window) {
+export function useOwnGamepadAnnouncements(player, win = window, { enabled = false } = {}) {
     const control = player.getChannelProcessor('control')
     if (!control) {
-        return { stop() {} }
+        return { setEnabled() {}, stop() {} }
     }
     const sendAdded = control.sendGamepadAdded.bind(control)
     const sendRemoved = control.sendGamepadRemoved.bind(control)
     const announcer = createGamepadAnnouncer({
+        enabled,
         getGamepads: () => win.navigator.getGamepads(),
         announce: (index, added) => {
             console.log('[cooked] Controller ' + index + (added ? ' announced to the console' : ' removed from the console'))
@@ -87,6 +98,19 @@ export function useOwnGamepadAnnouncements(player, win = window) {
         announcer.start()
     }
 
+    // Send no input from this PC's controllers unless the user chose to use them.
+    const inputDriver = player._inputDriver
+    if (inputDriver && typeof inputDriver.requestStates === 'function') {
+        const requestStates = inputDriver.requestStates.bind(inputDriver)
+        inputDriver.requestStates = () => {
+            if (!announcer.enabled) {
+                return []
+            }
+            const allowed = new Set(announcer.announced)
+            return requestStates().filter((state) => allowed.has(state.GamepadIndex))
+        }
+    }
+
     const onChange = () => announcer.sync()
     win.addEventListener('gamepadconnected', onChange)
     win.addEventListener('gamepaddisconnected', onChange)
@@ -96,6 +120,9 @@ export function useOwnGamepadAnnouncements(player, win = window) {
 
     return {
         announcer,
+        setEnabled(value) {
+            announcer.setEnabled(value)
+        },
         stop() {
             clearInterval(timer)
             win.removeEventListener('gamepadconnected', onChange)

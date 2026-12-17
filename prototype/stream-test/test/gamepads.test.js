@@ -2,10 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createGamepadAnnouncer, useOwnGamepadAnnouncements } from '../public/gamepads.js'
 
-function setup(initial = []) {
+function setup(initial = [], enabled = true) {
     let pads = initial
     const calls = []
     const announcer = createGamepadAnnouncer({
+        enabled,
         getGamepads: () => pads,
         announce: (index, added) => calls.push([index, added]),
     })
@@ -71,7 +72,7 @@ test("the player's own controller 0 announcement is replaced", () => {
         addEventListener: (name, fn) => { listeners[name] = fn },
         removeEventListener: (name) => { delete listeners[name] },
     }
-    const hook = useOwnGamepadAnnouncements(player, win)
+    const hook = useOwnGamepadAnnouncements(player, win, { enabled: true })
     control.start()
     assert.deepEqual(sent, [], 'no controller on the PC, so nothing is sent')
     win.navigator.getGamepads = () => [{ index: 0, connected: true }]
@@ -80,4 +81,43 @@ test("the player's own controller 0 announcement is replaced", () => {
     hook.stop()
     assert.deepEqual(sent, [['added', 0], ['removed', 0]])
     assert.equal(listeners.gamepadconnected, undefined)
+})
+
+test("by default this PC's controller is not announced, so the console's own stays in charge", () => {
+    const { announcer, calls } = setup([{ index: 0, connected: true }], false)
+    announcer.start()
+    announcer.sync()
+    assert.deepEqual(calls, [])
+})
+
+test("choosing this PC's controller announces it, and unchoosing removes it", () => {
+    const { announcer, calls } = setup([{ index: 0, connected: true }], false)
+    announcer.start()
+    announcer.setEnabled(true)
+    assert.deepEqual(calls, [[0, true]])
+    announcer.setEnabled(false)
+    assert.deepEqual(calls, [[0, true], [0, false]])
+})
+
+test("no input from this PC's controller is sent unless it was chosen", () => {
+    const control = {
+        start() {},
+        sendGamepadAdded() {},
+        sendGamepadRemoved() {},
+    }
+    const inputDriver = { requestStates: () => [{ GamepadIndex: 0, A: 1 }] }
+    const player = { getChannelProcessor: () => control, _inputDriver: inputDriver }
+    const win = {
+        navigator: { getGamepads: () => [{ index: 0, connected: true }] },
+        addEventListener() {},
+        removeEventListener() {},
+    }
+    const hook = useOwnGamepadAnnouncements(player, win)
+    control.start()
+    assert.deepEqual(inputDriver.requestStates(), [])
+    hook.setEnabled(true)
+    assert.deepEqual(inputDriver.requestStates(), [{ GamepadIndex: 0, A: 1 }])
+    hook.setEnabled(false)
+    assert.deepEqual(inputDriver.requestStates(), [])
+    hook.stop()
 })

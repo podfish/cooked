@@ -37,7 +37,7 @@ Then:
 - The TV keeps showing the game while it plays.
 - Delay: compare the TV and the PC by eye. The Checks box also shows the network round trip and the buffer delay.
 - Sound plays on the PC.
-- Controllers: start the stream with the couch controller off, then turn it on. It should still control the game. A controller plugged into this PC should also work once you press a button on it.
+- Controllers: the console's own controller stays in charge by default, even if you turn it on after the stream starts. Tick **Use this PC's controller** to play with a controller on this PC (press a button on it once); untick it to hand control back. Each new stream starts with the box unticked.
 - Picture size and frame rate in the Checks box.
 
 ## PC on a different network from the Xbox
