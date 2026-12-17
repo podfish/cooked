@@ -15,6 +15,7 @@ const ui = {
     deviceCode: $('devicecode'),
     deviceCodeLink: $('devicecode-link'),
     deviceCodeCode: $('devicecode-code'),
+    deviceCodeCopy: $('devicecode-copy'),
     signinError: $('signin-error'),
     consoles: $('consoles'),
     consoleList: $('console-list'),
@@ -73,14 +74,21 @@ async function refreshStatus() {
         ui.deviceCode.hidden = false
         ui.signinStart.hidden = true
         const uri = s.deviceCode.verification_uri
-        ui.deviceCodeLink.textContent = uri
+        // Only touch the page when something changed: this runs every 2 seconds,
+        // and rewriting the text would wipe a selection while you copy the code.
+        if (ui.deviceCodeLink.textContent !== uri) {
+            ui.deviceCodeLink.textContent = uri
+        }
         // Only link to Microsoft's own sign-in page.
         if (/^https:\/\/(www\.)?microsoft\.com\//.test(uri) || /^https:\/\/login\.(live|microsoftonline)\.com\//.test(uri)) {
             ui.deviceCodeLink.href = uri
         } else {
             ui.deviceCodeLink.removeAttribute('href')
         }
-        ui.deviceCodeCode.textContent = s.deviceCode.user_code
+        if (ui.deviceCodeCode.textContent !== s.deviceCode.user_code) {
+            ui.deviceCodeCode.textContent = s.deviceCode.user_code
+            ui.deviceCodeCopy.textContent = 'Copy code'
+        }
         setStatus('Waiting for you to finish signing in…')
     } else {
         ui.deviceCode.hidden = true
@@ -116,6 +124,18 @@ ui.signinStart.addEventListener('click', async () => {
         setStatus('Sign-in failed: ' + explain(error), 'error')
     } finally {
         ui.signinStart.disabled = false
+    }
+})
+
+ui.deviceCodeCopy.addEventListener('click', async () => {
+    const code = ui.deviceCodeCode.textContent.trim()
+    try {
+        await navigator.clipboard.writeText(code)
+        ui.deviceCodeCopy.textContent = 'Copied'
+    } catch {
+        // Clipboard blocked: select the code so Ctrl+C works.
+        window.getSelection().selectAllChildren(ui.deviceCodeCode)
+        ui.deviceCodeCopy.textContent = 'Press Ctrl+C'
     }
 })
 
