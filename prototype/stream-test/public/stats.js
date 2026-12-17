@@ -26,3 +26,33 @@ export function summarizeStats(report, previous) {
     })
     return out
 }
+
+/**
+ * Sums up ICE candidates for the Checks box: how many of each type, and the
+ * addresses (with port) each side offered. Accepts "candidate:..." or
+ * "a=candidate:..." strings.
+ */
+export function summarizeCandidates(candidates) {
+    const types = {}
+    const addresses = []
+    for (const c of candidates || []) {
+        const text = String((c && c.candidate) || '').replace(/^a=/, '').trim()
+        const parts = text.split(/\s+/)
+        const typIndex = parts.indexOf('typ')
+        if (typIndex < 0 || parts.length < 6) {
+            continue
+        }
+        let type = parts[typIndex + 1]
+        const address = parts[4]
+        if (type === 'host' && address.endsWith('.local')) {
+            type = 'host (hidden by browser)'
+        }
+        types[type] = (types[type] || 0) + 1
+        const entry = address + ':' + parts[5]
+        if (!addresses.includes(entry)) {
+            addresses.push(entry)
+        }
+    }
+    const typeText = Object.entries(types).map(([t, n]) => n + ' ' + t).join(', ') || 'none'
+    return { typeText, addresses }
+}

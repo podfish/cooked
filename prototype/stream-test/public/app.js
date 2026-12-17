@@ -4,7 +4,7 @@
 // xbox-xcloud-player, exchange SDP and ICE through the helper -> keepalive.
 
 import { requestInit } from './request.js'
-import { summarizeStats } from './stats.js'
+import { summarizeCandidates, summarizeStats } from './stats.js'
 
 const $ = (id) => document.getElementById(id)
 
@@ -30,6 +30,7 @@ let sessionId
 let keepaliveTimer
 let statsTimer
 let lastStats
+let iceInfo
 
 // ---------- helper API ----------
 
@@ -233,12 +234,13 @@ async function startPlayer() {
         input_legacykeyboard: false,
     })
     player.bind()
+    iceInfo = { local: undefined, remote: undefined }
+    watchPeerConnection(player._webrtcClient)
 
     player.getEventBus().on('connectionstate', (event) => {
         if (event.state === 'connected') {
             setStatus('Streaming. Check the TV, the delay and the sound.', 'ok')
             startKeepalive()
-            startStats()
         } else if (event.state === 'connecting' || event.state === 'new') {
             setStatus('Connecting to the console…')
         } else if (event.state === 'failed' || event.state === 'disconnected' || event.state === 'closed') {
@@ -260,9 +262,54 @@ async function startPlayer() {
     const answer = await api('POST', '/api/sessions/' + sessionId + '/sdp', { sdp: offer.sdp })
     player.setRemoteOffer(answer.sdp)
 
+    // Give the browser up to 3 seconds to finish finding its own addresses,
+    // so the console gets the full list in one go.
+    await waitForIceGathering(player._webrtcClient, 3000)
     const candidates = player.getIceCandidates().map((c) => ({ candidate: c.candidate, sdpMLineIndex: c.sdpMLineIndex, sdpMid: c.sdpMid }))
     const remote = await api('POST', '/api/sessions/' + sessionId + '/ice', { candidates })
+    iceInfo.local = summarizeCandidates(candidates)
+    iceInfo.remote = summarizeCandidates(remote)
+    console.log('[cooked] Sent our ICE candidates:', candidates)
+    console.log('[cooked] Console ICE candidates:', remote)
     player.setIceCandidates(remote)
+    // Show the Checks box now, so a stuck connection shows why.
+    startStats()
+}
+
+function waitForIceGathering(pc, timeoutMs) {
+    return new Promise((resolve) => {
+        if (!pc || pc.iceGatheringState === 'complete') {
+            resolve()
+            return
+        }
+        const done = () => {
+            clearTimeout(timer)
+            pc.removeEventListener('icegatheringstatechange', check)
+            resolve()
+        }
+        const check = () => {
+            if (pc.iceGatheringState === 'complete') {
+                done()
+            }
+        }
+        const timer = setTimeout(done, timeoutMs)
+        pc.addEventListener('icegatheringstatechange', check)
+    })
+}
+
+function watchPeerConnection(pc) {
+    if (!pc) {
+        return
+    }
+    pc.addEventListener('iceconnectionstatechange', () => {
+        console.log('[cooked] Network link (ICE):', pc.iceConnectionState)
+        if (pc.iceConnectionState === 'failed') {
+            setStatus('Could not reach the console over the network. See Checks for the addresses tried.', 'error')
+        }
+    })
+    pc.addEventListener('connectionstatechange', () => {
+        console.log('[cooked] Peer connection:', pc.connectionState)
+    })
 }
 
 function startKeepalive() {
@@ -337,6 +384,9 @@ async function updateStats() {
         ['Network round trip', out.rttMs !== undefined ? out.rttMs + ' ms' : '…'],
         ['Buffer delay', out.jitterMs !== undefined ? out.jitterMs + ' ms' : '…'],
         ['Frames dropped', out.dropped ?? '…'],
+        ['Network link', pc.iceConnectionState + ' (' + pc.connectionState + ')'],
+        ['Your side offered', iceInfo && iceInfo.local ? iceInfo.local.typeText : '…'],
+        ['Console offered', iceInfo && iceInfo.remote ? iceInfo.remote.typeText + ': ' + iceInfo.remote.addresses.join(', ') : '…'],
         ['Sound', !out.audioReceiving ? 'no audio yet' : (audio && audio.paused ? 'arriving, but paused: press Play sound' : 'arriving')],
     ]
     ui.stats.replaceChildren(...rows.flatMap(([k, v]) => {

@@ -32,3 +32,15 @@ test('summarizeStats reads picture, rate, round trip and audio', () => {
     assert.equal(out.rttMs, 4)
     assert.equal(out.audioReceiving, true)
 })
+
+test('summarizeCandidates counts types and lists addresses', async () => {
+    const { summarizeCandidates } = await import('../public/stats.js')
+    const out = summarizeCandidates([
+        { candidate: 'candidate:1 1 udp 2122260223 4f1c2b0e-aaaa.local 54321 typ host generation 0' },
+        { candidate: 'candidate:2 1 udp 1686052607 203.0.113.7 54321 typ srflx raddr 0.0.0.0 rport 0' },
+        { candidate: 'a=candidate:10 1 UDP 1 192.168.1.40 9002 typ host ' },
+        { candidate: 'a=end-of-candidates' },
+    ])
+    assert.equal(out.typeText, '1 host (hidden by browser), 1 srflx, 1 host')
+    assert.deepEqual(out.addresses, ['4f1c2b0e-aaaa.local:54321', '203.0.113.7:54321', '192.168.1.40:9002'])
+})
