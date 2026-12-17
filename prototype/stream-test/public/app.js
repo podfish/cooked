@@ -14,6 +14,7 @@ const ui = {
     networkHelp: $('network-help'),
     usePcController: $('use-pc-controller'),
     controllerHint: $('controller-hint'),
+    disconnectPcController: $('disconnect-pc-controller'),
     signin: $('signin'),
     signinStart: $('signin-start'),
     deviceCode: $('devicecode'),
@@ -387,9 +388,17 @@ ui.usePcController.addEventListener('change', () => {
     if (gamepadAnnouncements) {
         gamepadAnnouncements.setEnabled(use)
     }
+    ui.disconnectPcController.hidden = !use
     ui.controllerHint.textContent = use
         ? "This PC's controller is connected to the console. Press a button on it if the console hasn't seen it yet. Untick to hand control back to the console's controller."
         : "The console's own controller is in charge. Tick the box to play with a controller on this PC instead; untick it to hand control back."
+})
+
+// Drops this PC's controller from the console and hands input back to the
+// console's own controller.
+ui.disconnectPcController.addEventListener('click', () => {
+    ui.usePcController.checked = false
+    ui.usePcController.dispatchEvent(new Event('change'))
 })
 
 $('unmute').addEventListener('click', () => {
