@@ -136,3 +136,8 @@ a { color: var(--accent); }
     main { grid-template-columns: 1fr; }
     #side { border-right: 0; border-bottom: 1px solid var(--line); }
 }
+
+#network-help {
+    margin: 0;
+    font-size: 0.9rem;
+}

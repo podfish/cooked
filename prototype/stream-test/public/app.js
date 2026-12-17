@@ -10,6 +10,7 @@ const $ = (id) => document.getElementById(id)
 
 const ui = {
     status: $('status'),
+    networkHelp: $('network-help'),
     signin: $('signin'),
     signinStart: $('signin-start'),
     deviceCode: $('devicecode'),
@@ -205,6 +206,7 @@ $('manual-form').addEventListener('submit', (event) => {
 
 async function startSession(serverId, name) {
     setStatus('Asking ' + name + ' to start remote play…')
+    ui.networkHelp.hidden = true
     ui.consoles.hidden = true
     try {
         const session = await api('POST', '/api/sessions', { serverId })
@@ -322,6 +324,9 @@ function watchPeerConnection(pc) {
         console.log('[cooked] Network link (ICE):', pc.iceConnectionState)
         if (pc.iceConnectionState === 'failed') {
             setStatus('Could not reach the console over the network. See Checks for the addresses tried.', 'error')
+            ui.networkHelp.hidden = false
+        } else if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+            ui.networkHelp.hidden = true
         }
     })
     pc.addEventListener('connectionstatechange', () => {
