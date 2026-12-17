@@ -1,0 +1,4 @@
+node_modules/
+# Sign-in tokens are stored in your user profile, never here. These lines are a safety net.
+*tokens*.json
+.xbox.tokens.json

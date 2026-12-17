@@ -1,0 +1,73 @@
+# Cooked stream test
+
+A small local page that plays your Xbox's remote play stream inside Cooked's own window. It does the same steps Greenlight does, with no screen or window capture:
+
+1. Signs in to your Microsoft account with a code (you enter it on Microsoft's own site).
+2. Lists your consoles.
+3. Starts a home remote play session and plays the console's video and sound in the page.
+
+A controller plugged into the PC also sends input, the way it does in Greenlight. The controller connected to the Xbox keeps working too.
+
+This is a throwaway test, not the app. It uses Xbox services that are not public APIs, the same ones Greenlight and the Xbox app use, so it can break if Microsoft changes them.
+
+## Run it on Windows
+
+You need [Node.js](https://nodejs.org) 22 or newer, and Chrome or Edge. Remote play needs to be on for the console, as it was for the Greenlight test.
+
+```
+git clone https://github.com/podfish/cooked.git
+cd cooked
+git checkout prototype/stream-test
+cd prototype\stream-test
+npm install
+npm start
+```
+
+Then:
+
+1. Open http://127.0.0.1:5280 in Chrome or Edge.
+2. Press **Sign in**, open the Microsoft link it shows and enter the code.
+3. Press **Start** next to your console.
+4. If there's no sound, press **Play sound** (browsers block sound until you click).
+5. Press Ctrl+C in the terminal to stop the helper.
+
+## What to check
+
+- The stream plays in the page.
+- The TV keeps showing the game while it plays.
+- Delay: compare the TV and the PC by eye. The Checks box also shows the network round trip and the buffer delay.
+- Sound plays on the PC.
+- Picture size and frame rate in the Checks box.
+
+## Where sign-in is kept
+
+The sign-in is saved outside the repo, in your user profile:
+
+- Windows: `%APPDATA%\Cooked\xbox-tokens.json`
+- Mac: `~/Library/Application Support/Cooked/xbox-tokens.json`
+- Linux: `~/.config/cooked/xbox-tokens.json`
+
+Set `COOKED_TOKEN_FILE` to use another path. **Sign out** on the page clears it. The helper listens only on 127.0.0.1 and refuses requests from other sites.
+
+## How it works
+
+- `server.js` is a small Node helper. Browsers can't call the Xbox streaming service directly, so the helper signs in and passes the page's requests on (start session, SDP offer, ICE candidates, keepalive).
+- `lib/auth.js` signs in with [xal-node](https://github.com/unknownskl/xal-node), the same library and version Greenlight uses.
+- `lib/xhome.js` calls the home streaming service. The request shapes follow Greenlight 2.4.2.
+- `public/app.js` plays the stream with [xbox-xcloud-player](https://github.com/unknownskl/xbox-xcloud-player) 0.2.11, the version Greenlight ships.
+
+Run the tests with `npm test` and the linter with `npm run lint`.
+
+## Credits and licenses
+
+This test reuses work by [unknownskl](https://github.com/unknownskl) (Jim Kroon), author of Greenlight:
+
+| Project | Used for | License |
+| --- | --- | --- |
+| [Greenlight](https://github.com/unknownskl/greenlight) | Request shapes, device info and the Teredo candidate trick are adapted from it (see THIRD_PARTY_NOTICES.txt) | MIT |
+| [xbox-xcloud-player](https://github.com/unknownskl/xbox-xcloud-player) | The player (npm dependency) | MIT according to its package.json; its repo has no LICENSE file |
+| [xal-node](https://github.com/unknownskl/xal-node) | Sign-in (npm dependency) | MIT |
+| [xbox-webapi-node](https://github.com/unknownskl/xbox-webapi-node) | Console list (npm dependency) | MIT |
+| [ip-address](https://github.com/beaugunderson/ip-address) | Teredo address decoding (npm dependency) | MIT |
+
+Cooked itself has no license yet.

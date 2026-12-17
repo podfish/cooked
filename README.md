@@ -8,14 +8,15 @@ No capture card. No screen capture. You play on the TV, and Cooked handles the s
 
 ## Status
 
-**Design stage. There is no code yet.**
+**Early prototype.**
 
 What exists today:
 
 - [Design](docs/design.md): capture routes, studio, sync, relay, platform sign-ins, and a weekend prototype plan.
 - [Architecture](docs/architecture.md): how the parts fit together, with a diagram.
+- [Stream test](prototype/stream-test/README.md): a small local page that signs in to Xbox, lists your consoles and plays a console's remote play stream in its own window, with no screen or window capture.
 
-The next step is the weekend prototype in the design doc, built from off-the-shelf parts before any Cooked code is written. Its first test answers the biggest open question: does the TV keep showing the game while remote play is running?
+Prototype tests so far: the TV keeps showing the game while remote play runs (Xbox app), and Greenlight plays the console stream on the PC. The stream test page is the next check: the same stream, played by Cooked's own code.
 
 ## How it is meant to work
 

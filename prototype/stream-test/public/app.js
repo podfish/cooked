@@ -1,0 +1,353 @@
+// Cooked stream test page.
+// Flow, as in Greenlight 2.4: sign in -> list consoles -> start a home session
+// -> wait until the helper says the console is ready -> create the
+// xbox-xcloud-player, exchange SDP and ICE through the helper -> keepalive.
+
+import { summarizeStats } from './stats.js'
+
+const $ = (id) => document.getElementById(id)
+
+const ui = {
+    status: $('status'),
+    signin: $('signin'),
+    signinStart: $('signin-start'),
+    deviceCode: $('devicecode'),
+    deviceCodeLink: $('devicecode-link'),
+    deviceCodeCode: $('devicecode-code'),
+    signinError: $('signin-error'),
+    consoles: $('consoles'),
+    consoleList: $('console-list'),
+    controls: $('controls'),
+    statsBox: $('stats-box'),
+    stats: $('stats'),
+    stageEmpty: $('stage-empty'),
+}
+
+let player
+let sessionId
+let keepaliveTimer
+let statsTimer
+let lastStats
+
+// ---------- helper API ----------
+
+async function api(method, path, body) {
+    const response = await fetch(path, {
+        method,
+        headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) {
+        const error = new Error(data.error || ('HTTP ' + response.status))
+        error.details = data
+        throw error
+    }
+    return data
+}
+
+function setStatus(text, kind = '') {
+    ui.status.textContent = text
+    ui.status.className = kind
+}
+
+function explain(error) {
+    const d = error.details || {}
+    let text = error.message
+    if (d.upstreamBody) {
+        try {
+            const body = JSON.parse(d.upstreamBody)
+            text += ' (' + (body.code || '') + ' ' + (body.message || body.description || '') + ')'
+        } catch {
+            text += ' (' + d.upstreamBody.slice(0, 200) + ')'
+        }
+    }
+    return text
+}
+
+// ---------- sign-in ----------
+
+async function refreshStatus() {
+    const s = await api('GET', '/api/status')
+    ui.signin.hidden = s.state === 'signed-in'
+    ui.consoles.hidden = s.state !== 'signed-in' || sessionId !== undefined
+
+    if (s.state === 'waiting-for-code' && s.deviceCode) {
+        ui.deviceCode.hidden = false
+        ui.signinStart.hidden = true
+        const uri = s.deviceCode.verification_uri
+        ui.deviceCodeLink.textContent = uri
+        // Only link to Microsoft's own sign-in page.
+        if (/^https:\/\/(www\.)?microsoft\.com\//.test(uri) || /^https:\/\/login\.(live|microsoftonline)\.com\//.test(uri)) {
+            ui.deviceCodeLink.href = uri
+        } else {
+            ui.deviceCodeLink.removeAttribute('href')
+        }
+        ui.deviceCodeCode.textContent = s.deviceCode.user_code
+        setStatus('Waiting for you to finish signing in…')
+    } else {
+        ui.deviceCode.hidden = true
+        ui.signinStart.hidden = false
+    }
+
+    ui.signinError.hidden = !s.error
+    ui.signinError.textContent = s.error || ''
+    return s
+}
+
+async function pollUntilSignedIn() {
+    for (;;) {
+        const s = await refreshStatus()
+        if (s.state === 'signed-in') {
+            return
+        }
+        if (s.state === 'signed-out' || s.state === 'error') {
+            setStatus('Not signed in.')
+            return new Promise(() => {}) // wait for the button
+        }
+        await sleep(2000)
+    }
+}
+
+ui.signinStart.addEventListener('click', async () => {
+    ui.signinStart.disabled = true
+    try {
+        await api('POST', '/api/auth/start')
+        await pollUntilSignedIn()
+        await loadConsoles()
+    } catch (error) {
+        setStatus('Sign-in failed: ' + explain(error), 'error')
+    } finally {
+        ui.signinStart.disabled = false
+    }
+})
+
+$('signout').addEventListener('click', async () => {
+    await api('POST', '/api/auth/signout')
+    location.reload()
+})
+
+// ---------- consoles ----------
+
+async function loadConsoles() {
+    setStatus('Looking for your consoles…')
+    ui.consoleList.replaceChildren()
+    try {
+        const { consoles } = await api('GET', '/api/consoles')
+        if (consoles.length === 0) {
+            setStatus('No consoles found on this account. Check that remote features are on.', 'error')
+        } else {
+            setStatus('Pick a console to stream.')
+        }
+        for (const c of consoles) {
+            const li = document.createElement('li')
+            const name = document.createElement('strong')
+            name.textContent = c.name || c.id
+            const meta = document.createElement('span')
+            meta.textContent = [c.type, c.power, c.streaming === false ? 'remote play off' : ''].filter(Boolean).join(' · ')
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.textContent = 'Start stream'
+            button.addEventListener('click', () => startSession(c.id, c.name))
+            li.append(name, meta, button)
+            ui.consoleList.append(li)
+        }
+    } catch (error) {
+        setStatus('Could not list consoles: ' + explain(error), 'error')
+    }
+}
+
+$('consoles-refresh').addEventListener('click', loadConsoles)
+$('manual-form').addEventListener('submit', (event) => {
+    event.preventDefault()
+    const id = $('manual-id').value.trim()
+    if (id) {
+        startSession(id, id)
+    }
+})
+
+// ---------- session ----------
+
+async function startSession(serverId, name) {
+    setStatus('Asking ' + name + ' to start remote play…')
+    ui.consoles.hidden = true
+    try {
+        const session = await api('POST', '/api/sessions', { serverId })
+        sessionId = session.id
+        ui.controls.hidden = false
+        await waitForConsole()
+        await startPlayer()
+    } catch (error) {
+        setStatus('Stream did not start: ' + explain(error), 'error')
+        await endSession(false)
+    }
+}
+
+async function waitForConsole() {
+    const started = Date.now()
+    for (;;) {
+        const s = await api('GET', '/api/sessions/' + sessionId)
+        if (s.playerState === 'started') {
+            return
+        }
+        if (s.playerState === 'failed') {
+            const d = s.errorDetails || {}
+            let hint = ''
+            if (d.code === 'WNSError' && String(d.message).includes('WaitingForServerToRegister')) {
+                hint = ' The console is not connected to Xbox network. Check it is on (or in sleep mode) and remote features are on.'
+            }
+            const error = new Error('[' + (d.code || 'Failed') + '] ' + (d.message || '') + hint)
+            throw error
+        }
+        setStatus('Waiting for the console (' + s.state + ', ' + Math.round((Date.now() - started) / 1000) + 's)…')
+        await sleep(1000)
+    }
+}
+
+async function startPlayer() {
+    setStatus('Console ready. Connecting the stream…')
+    ui.stageEmpty.hidden = true
+
+    const XPlayer = window.xCloudPlayer.default
+    player = new XPlayer('stream', {
+        ui_systemui: [],
+        input_touch: false,
+        input_mousekeyboard: false,
+        input_legacykeyboard: false,
+    })
+    player.bind()
+
+    player.getEventBus().on('connectionstate', (event) => {
+        if (event.state === 'connected') {
+            setStatus('Streaming. Check the TV, the delay and the sound.', 'ok')
+            startKeepalive()
+            startStats()
+        } else if (event.state === 'connecting' || event.state === 'new') {
+            setStatus('Connecting to the console…')
+        } else if (event.state === 'failed' || event.state === 'disconnected' || event.state === 'closed') {
+            setStatus('Stream ' + event.state + '.', event.state === 'closed' ? '' : 'error')
+        }
+    })
+
+    // The player renegotiates once for the chat (mic) channel.
+    player.setSdpHandler(async (_client, offer) => {
+        try {
+            const answer = await api('POST', '/api/sessions/' + sessionId + '/chatsdp', { sdp: offer.sdp })
+            player.setRemoteOffer(answer.sdp)
+        } catch (error) {
+            console.warn('Chat renegotiation failed (stream can still play):', error)
+        }
+    })
+
+    const offer = await player.createOffer()
+    const answer = await api('POST', '/api/sessions/' + sessionId + '/sdp', { sdp: offer.sdp })
+    player.setRemoteOffer(answer.sdp)
+
+    const candidates = player.getIceCandidates().map((c) => ({ candidate: c.candidate, sdpMLineIndex: c.sdpMLineIndex, sdpMid: c.sdpMid }))
+    const remote = await api('POST', '/api/sessions/' + sessionId + '/ice', { candidates })
+    player.setIceCandidates(remote)
+}
+
+function startKeepalive() {
+    clearInterval(keepaliveTimer)
+    keepaliveTimer = setInterval(() => {
+        api('POST', '/api/sessions/' + sessionId + '/keepalive').catch((error) => console.warn('Keepalive failed:', error))
+    }, 30 * 1000)
+}
+
+async function endSession(callStop = true) {
+    clearInterval(keepaliveTimer)
+    clearInterval(statsTimer)
+    if (player) {
+        try { player.close() } catch { /* already closed */ }
+        player = undefined
+    }
+    if (sessionId && callStop) {
+        await api('DELETE', '/api/sessions/' + sessionId).catch(() => {})
+    }
+    sessionId = undefined
+    $('stream').replaceChildren()
+    ui.controls.hidden = true
+    ui.statsBox.hidden = true
+    ui.stageEmpty.hidden = false
+    ui.consoles.hidden = false
+}
+
+$('stop').addEventListener('click', async () => {
+    await endSession(true)
+    setStatus('Stream stopped. Pick a console to stream again.')
+})
+
+$('fullscreen').addEventListener('click', () => {
+    $('stream-holder').requestFullscreen?.()
+})
+
+$('unmute').addEventListener('click', () => {
+    for (const el of document.querySelectorAll('#stream video, #stream audio')) {
+        el.muted = false
+        el.play().catch(() => {})
+    }
+})
+
+window.addEventListener('beforeunload', () => {
+    if (sessionId) {
+        fetch('/api/sessions/' + sessionId, { method: 'DELETE', keepalive: true }).catch(() => {})
+    }
+})
+
+// ---------- checks panel ----------
+
+function startStats() {
+    ui.statsBox.hidden = false
+    clearInterval(statsTimer)
+    lastStats = undefined
+    statsTimer = setInterval(updateStats, 1000)
+}
+
+async function updateStats() {
+    const pc = player && player._webrtcClient
+    if (!pc) {
+        return
+    }
+    const report = await pc.getStats()
+    const out = summarizeStats(report, lastStats)
+    lastStats = out._raw
+
+    const audio = document.querySelector('#stream audio')
+    const rows = [
+        ['Picture', out.width ? out.width + ' × ' + out.height + ' at ' + out.fps + ' fps' : 'waiting'],
+        ['Video data', out.kbps !== undefined ? (out.kbps / 1000).toFixed(1) + ' Mbps' : '…'],
+        ['Network round trip', out.rttMs !== undefined ? out.rttMs + ' ms' : '…'],
+        ['Buffer delay', out.jitterMs !== undefined ? out.jitterMs + ' ms' : '…'],
+        ['Frames dropped', out.dropped ?? '…'],
+        ['Sound', !out.audioReceiving ? 'no audio yet' : (audio && audio.paused ? 'arriving, but paused: press Play sound' : 'arriving')],
+    ]
+    ui.stats.replaceChildren(...rows.flatMap(([k, v]) => {
+        const dt = document.createElement('dt')
+        dt.textContent = k
+        const dd = document.createElement('dd')
+        dd.textContent = String(v)
+        return [dt, dd]
+    }))
+}
+
+function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+// ---------- start ----------
+
+async function main() {
+    try {
+        const s = await refreshStatus()
+        if (s.state === 'signed-in') {
+            await loadConsoles()
+        } else {
+            setStatus('Sign in to find your console.')
+        }
+    } catch (error) {
+        setStatus('The Cooked helper is not answering. Is it still running? ' + error.message, 'error')
+    }
+}
+
+main()

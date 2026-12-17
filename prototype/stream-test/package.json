@@ -1,0 +1,26 @@
+{
+  "name": "cooked-stream-test",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cooked prototype: open an Xbox console's remote play stream in Cooked's own window, with no screen capture.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "ip-address": "10.7.7",
+    "xal-node": "1.1.6-beta2",
+    "xbox-webapi": "2.0.0-beta4",
+    "xbox-xcloud-player": "0.2.11"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.27.0",
+    "eslint": "^9.27.0",
+    "globals": "^16.0.0"
+  }
+}
