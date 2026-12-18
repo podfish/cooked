@@ -11,7 +11,7 @@ test('a console that is already on gets no wake command', async () => {
     let woken = 0
     const result = await wakeConsole({ getPower: async () => 'On', sendWake: async () => { woken++ }, ...clock() })
     assert.equal(woken, 0)
-    assert.deepEqual(result, { woke: false, powerState: 'On', seconds: 0 })
+    assert.deepEqual(result, { woke: false, before: 'On', powerState: 'On', seconds: 0 })
 })
 
 test('a sleeping console is sent the wake command and waited for', async () => {
@@ -26,6 +26,7 @@ test('a sleeping console is sent the wake command and waited for', async () => {
     assert.equal(woken, 1)
     assert.equal(result.woke, true)
     assert.equal(result.seconds, 6)
+    assert.equal(result.before, 'ConnectedStandby')
 })
 
 test('a failed status check while waiting does not stop the wait', async () => {

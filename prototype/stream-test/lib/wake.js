@@ -27,7 +27,7 @@ export async function wakeConsole({
 }) {
     const before = await getPower()
     if (isOn(before)) {
-        return { woke: false, powerState: before, seconds: 0 }
+        return { woke: false, before, powerState: before, seconds: 0 }
     }
     const started = now()
     await sendWake()
@@ -41,7 +41,7 @@ export async function wakeConsole({
             continue
         }
         if (isOn(state)) {
-            return { woke: true, powerState: state, seconds: Math.round((now() - started) / 1000) }
+            return { woke: true, before, powerState: state, seconds: Math.round((now() - started) / 1000) }
         }
     }
     const error = new Error('The console did not wake within ' + Math.round(timeoutMs / 1000) + ' seconds (power state: ' + state + '). Check it is in Sleep power mode with remote features on.')

@@ -73,14 +73,31 @@ async function smartglass() {
 // for it to come up. Returns at once if it's already on.
 async function wake(consoleId) {
     const sg = await smartglass()
-    const result = await wakeConsole({
-        getPower: async () => powerStateOf(await sg.getConsoleStatus(consoleId)),
-        sendWake: () => sg.powerOn(consoleId),
-    })
-    if (result.woke) {
-        console.log('[wake] Console woke after ' + result.seconds + 's')
+    let polls = 0
+    try {
+        const result = await wakeConsole({
+            getPower: async () => {
+                const state = powerStateOf(await sg.getConsoleStatus(consoleId))
+                console.log('[wake] Power state ' + (polls++ === 0 ? 'before: ' : 'now: ') + state)
+                return state
+            },
+            sendWake: async () => {
+                console.log('[wake] Sending the Xbox Live wake command')
+                try {
+                    await sg.powerOn(consoleId)
+                    console.log('[wake] Xbox Live accepted the wake command')
+                } catch (error) {
+                    console.error('[wake] Xbox Live refused the wake command:', describeError(error))
+                    throw error
+                }
+            },
+        })
+        console.log(result.woke ? '[wake] Console woke after ' + result.seconds + 's' : '[wake] Console was already on; no wake needed')
+        return result
+    } catch (error) {
+        console.error('[wake] Wake failed:', describeError(error))
+        throw error
     }
-    return result
 }
 
 const handler = createRouter({

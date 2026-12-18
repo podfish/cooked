@@ -37,6 +37,7 @@ let stopKeepalive = () => {}
 let statsTimer
 let lastStats
 let iceInfo
+let wakeInfo
 let gamepadAnnouncements
 
 // ---------- helper API ----------
@@ -220,8 +221,12 @@ async function startSession(serverId, name) {
     ui.networkHelp.hidden = true
     ui.consoles.hidden = true
     try {
+        wakeInfo = undefined
         setStatus('Checking ' + name + ' is awake (this can take up to a minute if it was asleep)…')
         const power = await api('POST', '/api/consoles/' + encodeURIComponent(serverId) + '/wake')
+        wakeInfo = power.woke
+            ? 'was ' + power.before + ', woke in ' + power.seconds + ' s'
+            : 'already on (' + power.powerState + ')'
         if (power.woke) {
             console.log('[cooked] Console woke from sleep after', power.seconds, 's')
         }
@@ -382,6 +387,7 @@ async function updateStats() {
         ['Network round trip', out.rttMs !== undefined ? out.rttMs + ' ms' : '…'],
         ['Buffer delay', out.jitterMs !== undefined ? out.jitterMs + ' ms' : '…'],
         ['Frames dropped', out.dropped ?? '…'],
+        ['Console power', wakeInfo || '…'],
         ['Network link', pc.iceConnectionState + ' (' + pc.connectionState + ')'],
         ['Paths tried', Object.entries(out.pairs).map(([state, n]) => n + ' ' + state).join(', ') || 'none yet'],
         ['Encryption handshake', out.dtlsState || '…'],
