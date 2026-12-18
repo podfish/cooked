@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Cooked: stream test</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/vendor/xCloudPlayer.min.js"></script>
+    <script type="module" src="/app.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Cooked <span>stream test</span></h1>
+        <p id="status" role="status">Starting…</p>
+        <p id="network-help" hidden>Is the PC on a different network from the Xbox? <a href="https://github.com/podfish/cooked/blob/main/docs/troubleshooting/pc-and-console-on-different-networks.md" target="_blank" rel="noopener noreferrer">Read the guide for that setup</a>.</p>
+    </header>
+
+    <main>
+        <aside id="side">
+            <section id="signin" hidden>
+                <h2>Sign in</h2>
+                <p>Sign in with the Microsoft account your Xbox uses. Cooked uses the same sign-in as Greenlight.</p>
+                <button id="signin-start" type="button">Sign in with Microsoft</button>
+                <div id="devicecode" hidden>
+                    <p>Open <a id="devicecode-link" target="_blank" rel="noopener noreferrer"></a> and enter this code:</p>
+                    <p id="devicecode-code" class="code"></p>
+                    <button id="devicecode-copy" type="button">Copy code</button>
+                    <p class="hint">This page updates by itself once you finish.</p>
+                </div>
+                <p id="signin-error" class="error" hidden></p>
+            </section>
+
+            <section id="consoles" hidden>
+                <h2>Your consoles</h2>
+                <ul id="console-list"></ul>
+                <button id="consoles-refresh" type="button" class="secondary">Refresh list</button>
+                <details>
+                    <summary>PC on a different network from the Xbox?</summary>
+                    <p class="hint">The browser hides this PC's local address unless the page may use the microphone. Allow it once so the console can see the address. Nothing is recorded; the microphone closes straight away.</p>
+                    <button id="reveal-address" type="button" class="secondary">Share this PC's local address</button>
+                    <p class="hint">Still stuck? <a href="https://github.com/podfish/cooked/blob/main/docs/troubleshooting/pc-and-console-on-different-networks.md" target="_blank" rel="noopener noreferrer">Read the guide for a PC on a different network</a>.</p>
+                </details>
+                <details>
+                    <summary>Console not listed?</summary>
+                    <p class="hint">If you know the console's ID, enter it here.</p>
+                    <form id="manual-form">
+                        <input id="manual-id" autocomplete="off" spellcheck="false" placeholder="Console ID">
+                        <button type="submit" class="secondary">Start</button>
+                    </form>
+                </details>
+                <p class="hint">Signed in. <button id="signout" type="button" class="link">Sign out</button></p>
+            </section>
+
+            <section id="controls" hidden>
+                <h2>Stream</h2>
+                <button id="stop" type="button">Stop stream</button>
+                <button id="fullscreen" type="button" class="secondary">Full screen</button>
+                <button id="unmute" type="button" class="secondary">Play sound</button>
+                <label class="toggle"><input id="use-pc-controller" type="checkbox"> Use this PC's controller</label>
+                <button id="disconnect-pc-controller" type="button" class="secondary" hidden>Disconnect this PC's controller</button>
+                <p class="hint" id="controller-hint">The console's own controller is in charge. Tick the box to play with a controller on this PC instead; untick it to hand control back.</p>
+            </section>
+
+            <section id="stats-box" hidden>
+                <h2>Checks</h2>
+                <dl id="stats"></dl>
+            </section>
+        </aside>
+
+        <section id="stage">
+            <div id="stream-holder"><div id="stream"></div></div>
+            <p id="stage-empty">The console's picture shows here. Nothing is captured from the screen.</p>
+        </section>
+    </main>
+</body>
+</html>

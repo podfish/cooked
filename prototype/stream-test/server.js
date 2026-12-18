@@ -1,0 +1,145 @@
+// Cooked stream test: a small local helper plus a web page.
+//
+// The helper signs in to your Microsoft/Xbox account, lists your consoles and
+// talks to the xHome streaming service. The page (http://127.0.0.1:5280) plays
+// the console's WebRTC stream with the xbox-xcloud-player library, in Cooked's
+// own window, with no screen or window capture.
+//
+// It only listens on 127.0.0.1 and only answers requests addressed to that
+// host, so other machines and web pages can't use your sign-in through it.
+
+import http from 'node:http'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
+
+import { Auth, describeError } from './lib/auth.js'
+import { XHomeClient } from './lib/xhome.js'
+import { SessionManager } from './lib/sessions.js'
+import { createRouter } from './lib/router.js'
+import { wakeConsole, powerStateOf } from './lib/wake.js'
+
+const require = createRequire(import.meta.url)
+const XboxWebApi = require('xbox-webapi').default
+
+const HOST = '127.0.0.1'
+const PORT = Number(process.env.COOKED_PORT || 5280)
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+
+const auth = new Auth()
+
+let client
+let clientToken
+async function getClient() {
+    const streaming = await auth.getStreaming()
+    if (!client || clientToken !== streaming.token) {
+        client = new XHomeClient({ baseUri: streaming.baseUri, token: streaming.token })
+        clientToken = streaming.token
+    }
+    return client
+}
+
+const sessions = new SessionManager({
+    getClient,
+    getMsalUserToken: () => auth.getMsalUserToken(),
+})
+
+async function listConsoles() {
+    // Greenlight lists consoles through Xbox Live (smartglass); the xHome
+    // service's own list is the fallback.
+    try {
+        const web = await auth.getWebToken()
+        const api = new XboxWebApi({ token: web.token, uhs: web.uhs })
+        const result = await api.providers.smartglass.getConsolesList()
+        const list = (result.data && result.data.result) || []
+        return list.map((c) => ({ id: c.id, name: c.name, type: c.consoleType, power: c.powerState, streaming: c.consoleStreamingEnabled, source: 'xboxlive' }))
+    } catch (error) {
+        if (error.httpStatus === 401) {
+            throw error
+        }
+        console.error('[consoles] Xbox Live list failed, trying the streaming service list:', describeError(error))
+        const c = await getClient()
+        const result = await c.getConsoles()
+        return (result.results || []).map((x) => ({ id: x.serverId, name: x.deviceName, type: x.consoleType, power: x.powerState, source: 'xhome' }))
+    }
+}
+
+async function smartglass() {
+    const web = await auth.getWebToken()
+    return new XboxWebApi({ token: web.token, uhs: web.uhs }).providers.smartglass
+}
+
+// Sends the Xbox Live power-on command if the console is asleep, and waits
+// for it to come up. Returns at once if it's already on.
+async function wake(consoleId) {
+    const sg = await smartglass()
+    const result = await wakeConsole({
+        getPower: async () => powerStateOf(await sg.getConsoleStatus(consoleId)),
+        sendWake: () => sg.powerOn(consoleId),
+    })
+    if (result.woke) {
+        console.log('[wake] Console woke after ' + result.seconds + 's')
+    }
+    return result
+}
+
+const handler = createRouter({
+    host: HOST,
+    port: PORT,
+    publicDir: path.join(HERE, 'public'),
+    vendorFiles: {
+        '/vendor/xCloudPlayer.min.js': require.resolve('xbox-xcloud-player/dist/assets/xCloudPlayer.min.js'),
+    },
+    api: {
+        'GET /api/status': async () => ({ ...auth.status(), tokenFile: auth.tokenFile }),
+        'POST /api/auth/start': async () => auth.startDeviceCode(),
+        'POST /api/auth/signout': async () => { auth.signOut(); return { ok: true } },
+        'GET /api/consoles': async () => ({ consoles: await listConsoles() }),
+        'POST /api/consoles/:id/wake': async ({ params }) => wake(params.id),
+        'GET /api/sessions': async () => ({ sessions: sessions.list() }),
+        'POST /api/sessions': async ({ body }) => sessions.start(String(body.serverId || ''), { view: body.view, owner: body.owner }),
+        'GET /api/sessions/:id': async ({ params }) => sessions.get(params.id) ?? notFound(),
+        'POST /api/sessions/:id/sdp': async ({ params, body }) => (await known(params.id)).sendSdp(params.id, String(body.sdp || '')),
+        'POST /api/sessions/:id/chatsdp': async ({ params, body }) => (await known(params.id)).sendChatSdp(params.id, String(body.sdp || '')),
+        'POST /api/sessions/:id/ice': async ({ params, body }) => (await known(params.id)).sendIce(params.id, Array.isArray(body.candidates) ? body.candidates : []),
+        'POST /api/sessions/:id/keepalive': async ({ params }) => (await known(params.id)).keepalive(params.id),
+        'DELETE /api/sessions/:id': async ({ params }) => { await sessions.stop(params.id); return { ok: true } },
+    },
+})
+
+async function known(sessionId) {
+    if (!sessions.has(sessionId)) {
+        notFound()
+    }
+    sessions.touch(sessionId)
+    return getClient()
+}
+
+function notFound() {
+    const error = new Error('Not found')
+    error.httpStatus = 404
+    throw error
+}
+
+const server = http.createServer(handler)
+
+server.listen(PORT, HOST, async () => {
+    console.log('')
+    console.log('  Cooked stream test')
+    console.log('  Open http://' + HOST + ':' + PORT + ' in Chrome or Edge.')
+    console.log('  OBS Browser Source URL: http://' + HOST + ':' + PORT + '/obs')
+    console.log('  Sign-in is saved to: ' + auth.tokenFile)
+    console.log('  Press Ctrl+C to stop.')
+    console.log('')
+    if (await auth.resume()) {
+        console.log('  Signed in with your saved sign-in.')
+    }
+})
+
+function shutdown() {
+    sessions.stopAllTimers()
+    server.close(() => process.exit(0))
+    setTimeout(() => process.exit(0), 1000).unref()
+}
+process.on('SIGINT', shutdown)
+process.on('SIGTERM', shutdown)
