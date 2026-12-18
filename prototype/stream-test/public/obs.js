@@ -80,6 +80,8 @@ async function otherStream(serverId) {
 
 // Plays one stream. Resolves with the reason it ended.
 async function playOnce(serverId) {
+    show('Waking the console if it is asleep…')
+    await api('POST', '/api/consoles/' + encodeURIComponent(serverId) + '/wake')
     const session = await api('POST', '/api/sessions', { serverId, view: 'obs', owner })
     current = { sessionId: session.id, connected: false, stopKeepalive: () => {} }
     await waitForConsole(session.id, (state, seconds) => show('Waiting for the console (' + state + ', ' + seconds + 's)…'))

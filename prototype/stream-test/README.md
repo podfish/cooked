@@ -27,7 +27,7 @@ Then:
 
 1. Open http://127.0.0.1:5280 in Chrome or Edge.
 2. Press **Sign in**, open the Microsoft link it shows and enter the code.
-3. Press **Start** next to your console.
+3. Press **Start** next to your console. If it's asleep, the page wakes it first (up to a minute). This needs the console in **Sleep** power mode (Settings > General > Power options) with **remote features** on (Settings > Devices & connections > Remote features).
 4. If there's no sound, press **Play sound** (browsers block sound until you click).
 5. Press Ctrl+C in the terminal to stop the helper.
 

@@ -217,10 +217,15 @@ async function startSession(serverId, name) {
         console.warn('Could not check for other streams:', error)
     }
 
-    setStatus('Asking ' + name + ' to start remote play…')
     ui.networkHelp.hidden = true
     ui.consoles.hidden = true
     try {
+        setStatus('Checking ' + name + ' is awake (this can take up to a minute if it was asleep)…')
+        const power = await api('POST', '/api/consoles/' + encodeURIComponent(serverId) + '/wake')
+        if (power.woke) {
+            console.log('[cooked] Console woke from sleep after', power.seconds, 's')
+        }
+        setStatus('Asking ' + name + ' to start remote play…')
         const session = await api('POST', '/api/sessions', { serverId, view: 'page', owner })
         sessionId = session.id
         ui.controls.hidden = false

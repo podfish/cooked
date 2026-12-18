@@ -17,6 +17,7 @@ import { Auth, describeError } from './lib/auth.js'
 import { XHomeClient } from './lib/xhome.js'
 import { SessionManager } from './lib/sessions.js'
 import { createRouter } from './lib/router.js'
+import { wakeConsole, powerStateOf } from './lib/wake.js'
 
 const require = createRequire(import.meta.url)
 const XboxWebApi = require('xbox-webapi').default
@@ -63,6 +64,25 @@ async function listConsoles() {
     }
 }
 
+async function smartglass() {
+    const web = await auth.getWebToken()
+    return new XboxWebApi({ token: web.token, uhs: web.uhs }).providers.smartglass
+}
+
+// Sends the Xbox Live power-on command if the console is asleep, and waits
+// for it to come up. Returns at once if it's already on.
+async function wake(consoleId) {
+    const sg = await smartglass()
+    const result = await wakeConsole({
+        getPower: async () => powerStateOf(await sg.getConsoleStatus(consoleId)),
+        sendWake: () => sg.powerOn(consoleId),
+    })
+    if (result.woke) {
+        console.log('[wake] Console woke after ' + result.seconds + 's')
+    }
+    return result
+}
+
 const handler = createRouter({
     host: HOST,
     port: PORT,
@@ -75,6 +95,7 @@ const handler = createRouter({
         'POST /api/auth/start': async () => auth.startDeviceCode(),
         'POST /api/auth/signout': async () => { auth.signOut(); return { ok: true } },
         'GET /api/consoles': async () => ({ consoles: await listConsoles() }),
+        'POST /api/consoles/:id/wake': async ({ params }) => wake(params.id),
         'GET /api/sessions': async () => ({ sessions: sessions.list() }),
         'POST /api/sessions': async ({ body }) => sessions.start(String(body.serverId || ''), { view: body.view, owner: body.owner }),
         'GET /api/sessions/:id': async ({ params }) => sessions.get(params.id) ?? notFound(),
