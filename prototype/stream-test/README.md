@@ -50,6 +50,16 @@ The helper also serves an **OBS view** at `http://127.0.0.1:5280/obs`: the conso
 
 Full steps, options and what to check: [The console stream in OBS](../../docs/obs-browser-source.md).
 
+## If the picture is missing or looks wrong
+
+- **Sound plays but the picture stays black:** the console sends no picture unless the page asks for H.264 video first, which it now does. If you open the page with `?codec=any`, it uses the browser's own order and the picture won't appear.
+- **Text or menus draw over leftovers of earlier screens** (seen with the Xbox guide open over a game): stop the stream and start it again; it cleared after a few tries on Dec 30 2026. If it keeps happening, open the page with one of these and see whether it draws cleanly:
+  - `http://127.0.0.1:5280/?h264=4d` asks for the Main profile.
+  - `http://127.0.0.1:5280/?h264=64` asks for the High profile.
+  - Without either, the page usually gets Baseline (`42001f` in Checks), which is officially too low a level for 1080p at 60 fps.
+- **What to look at in Checks:** *Video codec* shows the H.264 profile and the decoder; *Video loss* shows lost and resent video. Loss points at the network, no loss points at decoding.
+- Tell us which setting drew cleanly, so it can become the default.
+
 ## PC on a different network from the Xbox
 
 If the PC and the Xbox are on different subnets (for example a laptop on one Wi-Fi network and the Xbox on a wired VLAN), two things have to be in place, or the page stays on "Connecting to the console…":
