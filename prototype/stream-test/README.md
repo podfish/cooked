@@ -52,7 +52,7 @@ Full steps, options and what to check: [The console stream in OBS](../../docs/ob
 
 ## If the picture is missing or looks wrong
 
-- **Sound plays but the picture stays black:** the console sends no picture unless the page asks for H.264 video first, which it now does. If you open the page with `?codec=any`, it uses the browser's own order and the picture won't appear.
+- **Sound plays but the picture stays black:** two possible causes, not yet told apart (Dec 30 2026). The TV may be off: the console seemed to send no picture until the TV turned itself on after the Xbox prompted it. Or the codec: the page now asks for H.264 first, and the picture came back after that change, at about the same time the TV came on. Check that the TV (and any receiver) is on. To test the codec on its own with the TV on, open the page with `?codec=any`, which uses the browser's own order.
 - **Text or menus draw over leftovers of earlier screens** (seen with the Xbox guide open over a game): stop the stream and start it again; it cleared after a few tries on Dec 30 2026. If it keeps happening, open the page with one of these and see whether it draws cleanly:
   - `http://127.0.0.1:5280/?h264=4d` asks for the Main profile.
   - `http://127.0.0.1:5280/?h264=64` asks for the High profile.
