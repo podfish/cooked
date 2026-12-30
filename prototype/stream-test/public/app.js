@@ -419,6 +419,8 @@ async function updateStats() {
         ['Frames dropped', out.dropped ?? '…'],
         ['Console power', wakeInfo || '…'],
         ['Media tracks', describeTracks(pc, out)],
+        ['Video codec', out.codecId && out._codecs && out._codecs[out.codecId] ? out._codecs[out.codecId] + (out.decoder ? ' (' + out.decoder + ')' : '') : '…'],
+        ['Video loss', out.videoPackets ? out.videoLost + ' lost, ' + out.nacks + ' resent, ' + out.keyframeAsks + ' fresh frames asked, ' + (out.keyframes ?? 0) + ' fresh frames' : '…'],
         ['Network link', pc.iceConnectionState + ' (' + pc.connectionState + ')'],
         ['Paths tried', Object.entries(out.pairs).map(([state, n]) => n + ' ' + state).join(', ') || 'none yet'],
         ['Encryption handshake', out.dtlsState || '…'],

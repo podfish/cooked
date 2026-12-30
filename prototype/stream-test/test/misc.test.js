@@ -73,3 +73,14 @@ test('resume reports "resuming" while the saved sign-in is refreshed', async () 
     assert.equal(auth.status().state, 'signed-in')
     fs.rmSync(dir, { recursive: true, force: true })
 })
+
+test('summarizeStats reads the video codec, decoder and loss', () => {
+    const report = new Map([
+        ['c1', { type: 'codec', id: 'c1', mimeType: 'video/H264', sdpFmtpLine: 'level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=4d0033' }],
+        ['v', { type: 'inbound-rtp', kind: 'video', codecId: 'c1', packetsReceived: 500, packetsLost: 3, nackCount: 2, pliCount: 1, firCount: 0, keyFramesDecoded: 2, decoderImplementation: 'D3D11VideoDecoder' }],
+    ])
+    const out = summarizeStats(report)
+    assert.equal(out._codecs[out.codecId], 'H264 4d0033')
+    assert.equal(out.decoder, 'D3D11VideoDecoder')
+    assert.deepEqual([out.videoLost, out.nacks, out.keyframeAsks, out.keyframes], [3, 2, 1, 2])
+})

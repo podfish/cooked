@@ -7,6 +7,10 @@ export function summarizeStats(report, previous) {
         if (s.type === 'candidate-pair') {
             out.pairs[s.state] = (out.pairs[s.state] || 0) + 1
         }
+        if (s.type === 'codec' && s.mimeType && s.mimeType.startsWith('video/')) {
+            out._codecs = out._codecs || {}
+            out._codecs[s.id] = s.mimeType.replace('video/', '') + (s.sdpFmtpLine && s.sdpFmtpLine.includes('profile-level-id=') ? ' ' + s.sdpFmtpLine.split('profile-level-id=')[1].slice(0, 6) : '')
+        }
         if (s.type === 'transport' && s.dtlsState) {
             out.dtlsState = s.dtlsState
         }
@@ -16,6 +20,12 @@ export function summarizeStats(report, previous) {
             out.fps = s.framesPerSecond !== undefined ? Math.round(s.framesPerSecond) : undefined
             out.dropped = s.framesDropped
             out.videoPackets = s.packetsReceived || 0
+            out.videoLost = s.packetsLost || 0
+            out.nacks = s.nackCount || 0
+            out.keyframeAsks = (s.pliCount || 0) + (s.firCount || 0)
+            out.keyframes = s.keyFramesDecoded
+            out.decoder = s.decoderImplementation
+            out.codecId = s.codecId
             if (s.jitterBufferEmittedCount > 0) {
                 out.jitterMs = Math.round((s.jitterBufferDelay / s.jitterBufferEmittedCount) * 1000)
             }
