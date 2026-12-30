@@ -14,6 +14,7 @@ const ui = {
     usePcController: $('use-pc-controller'),
     controllerHint: $('controller-hint'),
     disconnectPcController: $('disconnect-pc-controller'),
+    pressXboxButton: $('press-xbox-button'),
     signin: $('signin'),
     signinStart: $('signin-start'),
     deviceCode: $('devicecode'),
@@ -355,9 +356,17 @@ ui.usePcController.addEventListener('change', () => {
         gamepadAnnouncements.setEnabled(use)
     }
     ui.disconnectPcController.hidden = !use
+    ui.pressXboxButton.hidden = !use
     ui.controllerHint.textContent = use
-        ? "This PC's controller is connected to the console. Press a button on it if the console hasn't seen it yet. Untick to hand control back to the console's controller."
+        ? "This PC's controller is connected to the console. Press a button on it if the console hasn't seen it yet. For the Xbox button, hold View and Menu together, or press Press the Xbox button. Untick to hand control back to the console's controller."
         : "The console's own controller is in charge. Tick the box to play with a controller on this PC instead; untick it to hand control back."
+})
+
+// Windows takes the Xbox button on this PC's controller, so this sends it.
+ui.pressXboxButton.addEventListener('click', () => {
+    if (!gamepadAnnouncements || !gamepadAnnouncements.pressGuide()) {
+        ui.controllerHint.textContent = "The console hasn't seen this PC's controller yet. Press any button on it, then try again."
+    }
 })
 
 // Drops this PC's controller from the console and hands input back to the

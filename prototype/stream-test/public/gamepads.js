@@ -68,6 +68,16 @@ export function createGamepadAnnouncer({ getGamepads, announce, enabled = false 
     }
 }
 
+// Windows Game Bar takes the Xbox button, and the browser often never sees it,
+// so holding View and Menu together sends the Xbox button instead (and not
+// View or Menu themselves).
+export function mapGuideCombo(state) {
+    if (state && state.View > 0.5 && state.Menu > 0.5) {
+        return { ...state, View: 0, Menu: 0, Nexus: 1 }
+    }
+    return state
+}
+
 // Hooks the announcer into a player's control channel. Call after player.bind().
 export function useOwnGamepadAnnouncements(player, win = window, { enabled = false, announceDefaultPad = false } = {}) {
     const control = player.getChannelProcessor('control')
@@ -113,7 +123,7 @@ export function useOwnGamepadAnnouncements(player, win = window, { enabled = fal
                 return []
             }
             const allowed = new Set(announcer.announced)
-            return requestStates().filter((state) => allowed.has(state.GamepadIndex))
+            return requestStates().filter((state) => allowed.has(state.GamepadIndex)).map(mapGuideCombo)
         }
     }
 
@@ -128,6 +138,17 @@ export function useOwnGamepadAnnouncements(player, win = window, { enabled = fal
         announcer,
         setEnabled(value) {
             announcer.setEnabled(value)
+        },
+        // Presses the Xbox button on this PC's first announced controller.
+        // Returns false when this PC's controller isn't in use or the console
+        // hasn't been told about one yet.
+        pressGuide() {
+            const index = announcer.announced[0]
+            if (!announcer.enabled || index === undefined || !inputDriver || typeof inputDriver.pressButton !== 'function') {
+                return false
+            }
+            inputDriver.pressButton(index, 'Nexus')
+            return true
         },
         stop() {
             clearInterval(timer)

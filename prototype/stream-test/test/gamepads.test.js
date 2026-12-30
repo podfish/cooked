@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createGamepadAnnouncer, useOwnGamepadAnnouncements } from '../public/gamepads.js'
+import { createGamepadAnnouncer, mapGuideCombo, useOwnGamepadAnnouncements } from '../public/gamepads.js'
 
 function setup(initial = [], enabled = true) {
     let pads = initial
@@ -140,5 +140,47 @@ test('the pad0 test switch announces controller 0 at start but sends it no input
     control.start()
     assert.deepEqual(sent, [['added', 0]])
     assert.deepEqual(inputDriver.requestStates(), [])
+    hook.stop()
+})
+
+test('holding View and Menu together sends the Xbox button instead', () => {
+    assert.deepEqual(mapGuideCombo({ GamepadIndex: 0, View: 1, Menu: 1, Nexus: 0, A: 1 }), { GamepadIndex: 0, View: 0, Menu: 0, Nexus: 1, A: 1 })
+    assert.deepEqual(mapGuideCombo({ GamepadIndex: 0, View: 1, Menu: 0, Nexus: 0 }), { GamepadIndex: 0, View: 1, Menu: 0, Nexus: 0 })
+})
+
+function pressSetup(pads) {
+    const pressed = []
+    const control = {
+        start() { this.sendGamepadAdded(0) },
+        sendGamepadAdded() {},
+        sendGamepadRemoved() {},
+    }
+    const inputDriver = {
+        requestStates: () => [{ GamepadIndex: 0, View: 1, Menu: 1, Nexus: 0 }],
+        pressButton: (index, button) => pressed.push([index, button]),
+    }
+    const player = { getChannelProcessor: () => control, _inputDriver: inputDriver }
+    const win = { navigator: { getGamepads: () => pads }, addEventListener() {}, removeEventListener() {} }
+    return { control, inputDriver, player, win, pressed }
+}
+
+test("the page's Xbox button presses it on this PC's controller once that is in use", () => {
+    const { control, inputDriver, player, win, pressed } = pressSetup([{ index: 0, connected: true }])
+    const hook = useOwnGamepadAnnouncements(player, win, { enabled: false })
+    control.start()
+    assert.equal(hook.pressGuide(), false, 'box unticked: the console controller has its own Xbox button')
+    hook.setEnabled(true)
+    assert.equal(hook.pressGuide(), true)
+    assert.deepEqual(pressed, [[0, 'Nexus']])
+    assert.equal(inputDriver.requestStates()[0].Nexus, 1, 'View + Menu becomes the Xbox button')
+    hook.stop()
+})
+
+test("the page's Xbox button does nothing before the console knows this PC's controller", () => {
+    const { control, player, win, pressed } = pressSetup([null])
+    const hook = useOwnGamepadAnnouncements(player, win, { enabled: true })
+    control.start()
+    assert.equal(hook.pressGuide(), false)
+    assert.deepEqual(pressed, [])
     hook.stop()
 })
