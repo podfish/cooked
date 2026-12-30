@@ -102,6 +102,11 @@ export async function connectPlayer({ sessionId, elementId, gamepadsEnabled = fa
         input_legacykeyboard: false,
     })
     player.bind()
+    // Offer H.264 first, as Greenlight does. Without it Chrome offers VP8 first.
+    // ?codec=any keeps the browser's own order, for comparison.
+    if (new URLSearchParams(window.location.search).get('codec') !== 'any') {
+        player.setCodecPreferences('video/H264', { profiles: [] })
+    }
     const announceDefaultPad = new URLSearchParams(window.location.search).get('pad0') === '1'
     const gamepads = useOwnGamepadAnnouncements(player, window, { enabled: gamepadsEnabled, announceDefaultPad })
     const pc = player._webrtcClient
