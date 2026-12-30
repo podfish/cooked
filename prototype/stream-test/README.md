@@ -102,4 +102,4 @@ This test reuses work by [unknownskl](https://github.com/unknownskl) (Jim Kroon)
 | [xbox-webapi-node](https://github.com/unknownskl/xbox-webapi-node) | Console list (npm dependency) | MIT |
 | [ip-address](https://github.com/beaugunderson/ip-address) | Teredo address decoding (npm dependency) | MIT |
 
-Cooked itself has no license yet.
+Cooked itself is MIT licensed; see [LICENSE](../../LICENSE).

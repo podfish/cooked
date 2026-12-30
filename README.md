@@ -45,4 +45,4 @@ flowchart LR
 
 ## License
 
-Not chosen yet.
+MIT, see [LICENSE](LICENSE). Projects Cooked builds on keep their own licenses; see `prototype/stream-test/THIRD_PARTY_NOTICES.txt`.
