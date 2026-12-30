@@ -121,3 +121,24 @@ test("no input from this PC's controller is sent unless it was chosen", () => {
     assert.deepEqual(inputDriver.requestStates(), [])
     hook.stop()
 })
+
+test('the pad0 test switch announces controller 0 at start but sends it no input', () => {
+    const sent = []
+    const control = {
+        start() { this.sendGamepadAdded(0) },
+        sendGamepadAdded(i) { sent.push(['added', i]) },
+        sendGamepadRemoved(i) { sent.push(['removed', i]) },
+    }
+    const inputDriver = { requestStates: () => [{ GamepadIndex: 0 }] }
+    const player = { getChannelProcessor: () => control, _inputDriver: inputDriver }
+    const win = {
+        navigator: { getGamepads: () => [{ index: 0, connected: true }] },
+        addEventListener() {},
+        removeEventListener() {},
+    }
+    const hook = useOwnGamepadAnnouncements(player, win, { enabled: false, announceDefaultPad: true })
+    control.start()
+    assert.deepEqual(sent, [['added', 0]])
+    assert.deepEqual(inputDriver.requestStates(), [])
+    hook.stop()
+})

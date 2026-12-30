@@ -69,7 +69,7 @@ export function createGamepadAnnouncer({ getGamepads, announce, enabled = false 
 }
 
 // Hooks the announcer into a player's control channel. Call after player.bind().
-export function useOwnGamepadAnnouncements(player, win = window, { enabled = false } = {}) {
+export function useOwnGamepadAnnouncements(player, win = window, { enabled = false, announceDefaultPad = false } = {}) {
     const control = player.getChannelProcessor('control')
     if (!control) {
         return { setEnabled() {}, stop() {} }
@@ -95,6 +95,12 @@ export function useOwnGamepadAnnouncements(player, win = window, { enabled = fal
     const originalStart = control.start.bind(control)
     control.start = () => {
         originalStart()
+        if (announceDefaultPad) {
+            // Test switch (?pad0=1): tell the console about controller 0 as the
+            // library does, while still sending it no input.
+            console.log('[cooked] Announcing controller 0 to the console (pad0 test)')
+            sendAdded(0)
+        }
         announcer.start()
     }
 

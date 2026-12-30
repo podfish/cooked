@@ -276,6 +276,24 @@ async function startPlayer() {
     startStats()
 }
 
+// One line per media track, so a missing picture shows whether the console
+// offered video at all, and whether any video packets arrived.
+function describeTracks(pc, out) {
+    const parts = pc.getTransceivers().map((t) => {
+        const track = t.receiver && t.receiver.track
+        const kind = track ? track.kind : (t.mid || '?')
+        let text = kind + ' ' + (t.currentDirection || t.direction)
+        if (track && track.muted) {
+            text += ' (no data)'
+        }
+        if (kind === 'video' && out.videoPackets !== undefined) {
+            text += ', ' + out.videoPackets + ' packets'
+        }
+        return text
+    })
+    return parts.join('; ') || 'none'
+}
+
 function watchPeerConnection(pc) {
     if (!pc) {
         return
@@ -388,6 +406,7 @@ async function updateStats() {
         ['Buffer delay', out.jitterMs !== undefined ? out.jitterMs + ' ms' : '…'],
         ['Frames dropped', out.dropped ?? '…'],
         ['Console power', wakeInfo || '…'],
+        ['Media tracks', describeTracks(pc, out)],
         ['Network link', pc.iceConnectionState + ' (' + pc.connectionState + ')'],
         ['Paths tried', Object.entries(out.pairs).map(([state, n]) => n + ' ' + state).join(', ') || 'none yet'],
         ['Encryption handshake', out.dtlsState || '…'],

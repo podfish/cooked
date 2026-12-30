@@ -15,6 +15,7 @@ export function summarizeStats(report, previous) {
             out.height = s.frameHeight
             out.fps = s.framesPerSecond !== undefined ? Math.round(s.framesPerSecond) : undefined
             out.dropped = s.framesDropped
+            out.videoPackets = s.packetsReceived || 0
             if (s.jitterBufferEmittedCount > 0) {
                 out.jitterMs = Math.round((s.jitterBufferDelay / s.jitterBufferEmittedCount) * 1000)
             }

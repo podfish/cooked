@@ -102,7 +102,8 @@ export async function connectPlayer({ sessionId, elementId, gamepadsEnabled = fa
         input_legacykeyboard: false,
     })
     player.bind()
-    const gamepads = useOwnGamepadAnnouncements(player, window, { enabled: gamepadsEnabled })
+    const announceDefaultPad = new URLSearchParams(window.location.search).get('pad0') === '1'
+    const gamepads = useOwnGamepadAnnouncements(player, window, { enabled: gamepadsEnabled, announceDefaultPad })
     const pc = player._webrtcClient
     const connection = { player, pc, gamepads, iceInfo: { candidates: [], remote: [] } }
     onCreated(connection)
