@@ -399,6 +399,9 @@ async function updateStats() {
     lastStats = out._raw
 
     const audio = document.querySelector('#stream audio')
+    // Play sound is only for when the browser holds the sound back; hide it
+    // while the sound plays, since pressing it then changes nothing.
+    $('unmute').hidden = !(audio && (audio.paused || audio.muted))
     const rows = [
         ['Picture', out.width ? out.width + ' × ' + out.height + ' at ' + out.fps + ' fps' : 'waiting'],
         ['Video data', out.kbps !== undefined ? (out.kbps / 1000).toFixed(1) + ' Mbps' : '…'],
