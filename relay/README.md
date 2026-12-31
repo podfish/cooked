@@ -103,6 +103,7 @@ Test-NetConnection <WireGuard address> -Port 1935
    ssh -L 8935:127.0.0.1:8935 <you>@<VPS>
    ```
    then browse to `http://127.0.0.1:8935/`. It lists the OBS publisher and each push with its bytes in and out.
+5. Check lip-sync on the live streams. Watch the private YouTube broadcast and Twitch (on another device, with its sound on), and do the same sync moment you used for the [OBS quality check](../docs/obs-quality-check.md). Note whether the sound lands with the picture on each. If it's off by a steady amount, add a **Render Delay** filter to the game source (sound early) or a negative **Sync Offset** to its audio (sound late) in OBS, and note the number in issue #4.
 
 ## Measure outbound per hour
 
