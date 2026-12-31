@@ -7,10 +7,10 @@ import { OBS_COLUMNS, PAGE_COLUMNS, cleanPhase, csvLine, logFileName, obsAuthAns
 const NOW = new Date('2026-12-31T19:05:07.123Z')
 
 test('page lines follow the page columns and blank anything that is not a number', () => {
-    const line = pageCsvLine({ width: 1920, height: 1080, fps: 60, kbps: 9876, rttMs: 3, dropped: 2, videoBufferMs: 41, soundBufferMs: 60, soundLeadMs: -19 }, NOW)
-    assert.equal(line, '2026-12-31T19:05:07.123Z,1920,1080,60,9876,3,2,41,60,-19\n')
+    const line = pageCsvLine({ width: 1920, height: 1080, fps: 60, kbps: 9876, rttMs: 3, dropped: 2, videoBufferMs: 41, soundBufferMs: 60, soundLeadMs: -19, videoLost: 12, nacks: 30, keyframeAsks: 1 }, NOW)
+    assert.equal(line, '2026-12-31T19:05:07.123Z,1920,1080,60,9876,3,2,41,60,-19,12,30,1\n')
     assert.equal(line.trim().split(',').length, PAGE_COLUMNS.length)
-    assert.equal(pageCsvLine({ fps: 'x"; rm -rf', width: null }, NOW), '2026-12-31T19:05:07.123Z,,,,,,,,,\n')
+    assert.equal(pageCsvLine({ fps: 'x"; rm -rf', width: null }, NOW), '2026-12-31T19:05:07.123Z,,,,,,,,,,,,\n')
     assert.equal(pageCsvLine(undefined, NOW).trim().split(',').length, PAGE_COLUMNS.length)
 })
 

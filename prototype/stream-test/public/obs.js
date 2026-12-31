@@ -280,6 +280,7 @@ function sendStats(out, lead) {
         body: JSON.stringify({
             width: out.width, height: out.height, fps: out.fps, kbps: out.kbps, rttMs: out.rttMs, dropped: out.dropped,
             videoBufferMs: out.jitterMs, soundBufferMs: out.audioJitterMs, soundLeadMs: lead,
+            videoLost: out.videoLost, nacks: out.nacks, keyframeAsks: out.keyframeAsks,
         }),
     }).catch(() => {})
 }

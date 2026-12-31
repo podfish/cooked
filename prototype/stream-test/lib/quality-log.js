@@ -5,7 +5,7 @@
 import crypto from 'node:crypto'
 
 /** Columns the OBS view sends every 10 seconds when opened with log=1. */
-export const PAGE_COLUMNS = ['time', 'width', 'height', 'fps', 'kbps', 'rttMs', 'dropped', 'videoBufferMs', 'soundBufferMs', 'soundLeadMs']
+export const PAGE_COLUMNS = ['time', 'width', 'height', 'fps', 'kbps', 'rttMs', 'dropped', 'videoBufferMs', 'soundBufferMs', 'soundLeadMs', 'videoLost', 'nacks', 'keyframeAsks']
 
 /** Columns read from OBS's GetStats request. */
 export const OBS_COLUMNS = ['time', 'phase', 'cpuPercent', 'memoryMb', 'activeFps', 'renderMissed', 'renderTotal', 'encodeSkipped', 'encodeTotal', 'avgRenderMs']
@@ -31,7 +31,7 @@ export function csvLine(cells) {
 export function pageCsvLine(body, now = new Date()) {
     const b = body || {}
     return csvLine([now.toISOString(), num(b.width), num(b.height), num(b.fps), num(b.kbps), num(b.rttMs), num(b.dropped),
-        num(b.videoBufferMs), num(b.soundBufferMs), num(b.soundLeadMs)])
+        num(b.videoBufferMs), num(b.soundBufferMs), num(b.soundLeadMs), num(b.videoLost), num(b.nacks), num(b.keyframeAsks)])
 }
 
 /** A short label for the phase of the check, typed by the tester (shown, hidden, minimized...). */

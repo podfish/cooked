@@ -89,3 +89,4 @@ Also attach the two CSV files from `logs/` if you can.
 - With **Shutdown source when not visible** unticked, hiding the source doesn't stop it: the browser keeps playing. So "hidden" measures the cost of a hidden but running source.
 - CPU in the logger is OBS as a whole. The `obs-browser-page` processes in Task Manager are the browser source on its own, if you want that split.
 - Skipped frames only count while OBS is recording or streaming.
+- **Picture freezes but sound keeps going:** look at the browser log around that time. A rise in `videoLost` or `nacks` followed by a rise in `keyframeAsks` means video packets were lost and the browser waited for a fresh full frame from the console. No loss there points at decoding or OBS instead.
