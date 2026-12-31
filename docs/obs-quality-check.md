@@ -35,16 +35,20 @@ Both go to `prototype/stream-test/logs/` as CSV files. That folder is never comm
 
 Type the word in the logger window and press Enter at each step. That labels the log lines.
 
+You can run it all sitting at SAURON, playing from the OBS preview. Minutes 2 to 4 need no playing: pause the game or leave it on a menu.
+
 | Minute | Do this | Type |
 | --- | --- | --- |
 | 0 | Source showing, OBS in front. **Start Recording**. Do the sound-and-picture moment a few times. | `shown` |
-| 1 | **Stop Recording**. Keep playing. | |
-| 2 | Hide the source (eye icon) for one minute. | `hidden` |
-| 3 | Show it again. | `shown` |
-| 4 | Minimize OBS (or put the game window in front) for one minute. | `minimized` |
-| 5 | Bring OBS back. **Start Recording**, do the moment again, **Stop Recording**. | `shown` |
-| 6 to 9 | Keep playing. Leave OBS minimized for part of it if that's how you'd stream. | |
+| 1 | **Stop Recording**. Pause the game or go to a menu, and leave it there. | |
+| 2 | Hands off. Hide the source (eye icon) for one minute. | `hidden` |
+| 3 | Hands off, same paused screen. Show the source again for one minute. | `idle` |
+| 4 | Optional: minimize OBS for one minute, still paused. | `minimized` |
+| 5 | Bring OBS back and play again. **Start Recording**, do the moment, **Stop Recording**. | `shown` |
+| 6 to 9 | Keep playing. | |
 | 10 | **Start Recording**, do the moment again, **Stop Recording**. Press Ctrl+C in the logger. | |
+
+Compare `hidden` with `idle` for CPU: both are the same paused screen, so the only difference is whether the source is showing.
 
 Ctrl+C prints a table: average and highest CPU, missed frames and skipped frames for each word you typed.
 
@@ -69,9 +73,10 @@ Copy this into a comment on issue #3, or send it in the task thread.
 | Lip-sync at 5 min | |
 | Lip-sync at 10 min | |
 | Sync Offset needed | |
-| CPU, source shown (avg / max) | |
-| CPU, source hidden (avg / max) | |
-| CPU, OBS minimized (avg / max) | |
+| CPU, playing with source shown (avg / max) | |
+| CPU, paused, source hidden (avg / max) | |
+| CPU, paused, source shown (avg / max) | |
+| CPU, paused, OBS minimized (avg / max, optional) | |
 | Frames missed (rendering lag), whole run | |
 | Frames skipped (encoding lag), whole run | |
 | Browser dropped frames (last `dropped` value) | |
