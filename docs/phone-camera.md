@@ -46,3 +46,14 @@ Post the three numbers on issue #5.
 - The phone and the streaming PC should be on the same home network. If they're on different subnets (for example the phone on the main Wi-Fi and the PC on another VLAN), WebRTC may fall back to a relay server on the internet, which adds delay. VDO.Ninja's stats (click the camera on the phone page) show the connection type.
 - Reload the phone page if the picture freezes. OBS picks the camera up again by itself.
 - If the camera shows the back camera, tap the camera switch button on the phone page.
+
+## Results: Dec 31, 2026
+
+Phone on home Wi-Fi, streaming PC (SAURON) on the wired network with the Xbox, OBS Browser Source with the OBS link, stock VDO.Ninja.
+
+| Try | Recording | Camera behind the game |
+| --- | --- | --- |
+| 1 | 30 fps | 5 frames, about 167 ms |
+| 2 | 60 fps | 11 frames, about 183 ms |
+
+The camera shows the TV about **170 to 185 ms** after the game source does. That includes the TV's own display lag, so the camera path itself is a little faster. To line your reactions up with the game for viewers, add a **Render Delay** of about 150 to 180 ms to the game source. This only changes what viewers see, not your play on the TV.
