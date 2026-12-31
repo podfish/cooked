@@ -10,6 +10,7 @@
   },
   "scripts": {
     "start": "node server.js",
+    "obs-log": "node tools/obs-stats-log.js",
     "test": "node --test \"test/*.test.js\"",
     "lint": "eslint ."
   },
