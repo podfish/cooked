@@ -50,6 +50,10 @@ The helper also serves an **OBS view** at `http://127.0.0.1:5280/obs`: the conso
 
 Full steps, options and what to check: [The console stream in OBS](../../docs/obs-browser-source.md).
 
+## Phone camera
+
+The helper also serves **http://127.0.0.1:5280/camera**, with a link for your phone and a link for OBS, so your phone's front camera joins the scene with no app. Steps and how to measure its delay: [Phone camera in OBS](../../docs/phone-camera.md).
+
 ## If the picture is missing or looks wrong
 
 - **Sound plays but the picture stays black:** the page asks the console for H.264 first, which fixed this on Dec 30 2026. The TV being off is not the cause: the stream showed picture and sound with the TV off. If it still happens, note what Checks shows under *Video codec*, try `?codec=any` (the browser's own codec order) and tell us which one shows a picture.

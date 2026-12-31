@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Cooked: phone camera</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/camera.css">
+    <script type="module" src="/camera.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Cooked <span>phone camera</span></h1>
+    </header>
+    <main class="camera">
+        <p>Your phone's front camera joins OBS from a browser link, with no app. It goes through <a href="https://vdo.ninja" target="_blank" rel="noopener noreferrer">VDO.Ninja</a>, a free, open source WebRTC site. The picture goes straight from the phone to OBS when they can reach each other; VDO.Ninja's server only introduces them.</p>
+
+        <section>
+            <h2>1. Open this on your phone</h2>
+            <p class="link"><code id="phone-link">…</code></p>
+            <button id="copy-phone" type="button">Copy phone link</button>
+            <p class="hint">Send it to your phone however suits you (a text or email to yourself). Open it in Safari or Chrome and allow the camera. Keep the phone awake and the page in front.</p>
+        </section>
+
+        <section>
+            <h2>2. Add this to OBS</h2>
+            <p class="link"><code id="obs-link">…</code></p>
+            <button id="copy-obs" type="button">Copy OBS link</button>
+            <p class="hint">OBS: add a <strong>Browser</strong> source with this URL, 1280 × 720, and drag it where you want the camera. The links stay the same until you press New links, so the OBS source keeps working.</p>
+        </section>
+
+        <section>
+            <h2>New links</h2>
+            <p class="hint">Makes a new camera id and password. The old links stop working, so update the OBS source.</p>
+            <button id="new-links" type="button">New links</button>
+        </section>
+
+        <p id="camera-status" role="status"></p>
+        <p class="hint">Full steps and how to measure the camera's delay: <a href="https://github.com/podfish/cooked/blob/main/docs/phone-camera.md" target="_blank" rel="noopener noreferrer">Phone camera in OBS</a>.</p>
+    </main>
+</body>
+</html>
