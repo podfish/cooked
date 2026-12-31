@@ -6,12 +6,12 @@ import { audioLeadMs, summarizeStats } from '../public/stats.js'
 import { failureMessage, keepaliveSeconds, startKeepalive, tabOwnerId } from '../public/stream-session.js'
 
 test('OBS view defaults: first console, text on, no stats, black', () => {
-    assert.deepEqual(parseObsOptions(''), { console: undefined, stats: false, text: true, background: 'black' })
+    assert.deepEqual(parseObsOptions(''), { console: undefined, stats: false, log: false, text: true, background: 'black' })
 })
 
 test('OBS view reads its options from the address', () => {
-    assert.deepEqual(parseObsOptions('?console=F4001234ABCD&stats=1&text=0&background=transparent'),
-        { console: 'F4001234ABCD', stats: true, text: false, background: 'transparent' })
+    assert.deepEqual(parseObsOptions('?console=F4001234ABCD&stats=1&log=1&text=0&background=transparent'),
+        { console: 'F4001234ABCD', stats: true, log: true, text: false, background: 'transparent' })
     assert.equal(parseObsOptions('?console=../etc').console, undefined)
     assert.equal(parseObsOptions('?stats=off').stats, false)
     assert.equal(parseObsOptions('?background=red').background, 'black')

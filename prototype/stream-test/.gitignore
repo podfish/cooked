@@ -2,3 +2,5 @@ node_modules/
 # Sign-in tokens are stored in your user profile, never here. These lines are a safety net.
 *tokens*.json
 .xbox.tokens.json
+# Quality check logs (npm run obs-log, OBS view with log=1)
+logs/
