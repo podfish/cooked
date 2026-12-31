@@ -20,6 +20,7 @@ Both go to `prototype/stream-test/logs/` as CSV files. That folder is never comm
    ```
 2. In OBS: **Tools → WebSocket Server Settings**, tick **Enable WebSocket server**. Note the password if authentication is on.
 3. In the Cooked browser source's properties, add `log=1` to the URL, for example `http://127.0.0.1:5280/obs?log=1`. Press **Refresh cache of current page**. Nothing changes on screen.
+   In the same properties, make sure **Shutdown source when not visible** is **unticked**. If it's ticked, hiding the source at minute 2 ends the stream and the run has to start over.
 4. Open **Docks → Stats** in OBS.
 5. In a second terminal, start the OBS logger:
    ```
