@@ -80,6 +80,6 @@ Also attach the two CSV files from `logs/` if you can.
 
 ## Notes
 
-- Hiding the source doesn't stop it: the browser keeps playing unless **Shutdown source when not visible** is ticked. So "hidden" measures the cost of a hidden but running source.
+- With **Shutdown source when not visible** unticked, hiding the source doesn't stop it: the browser keeps playing. So "hidden" measures the cost of a hidden but running source.
 - CPU in the logger is OBS as a whole. The `obs-browser-page` processes in Task Manager are the browser source on its own, if you want that split.
 - Skipped frames only count while OBS is recording or streaming.
