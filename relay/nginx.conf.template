@@ -1,0 +1,56 @@
+# Generated at start by cooked-relay from this template. Runs as a non-root
+# user with a read-only file system; everything it writes goes to /tmp.
+load_module /usr/lib/nginx/modules/ngx_rtmp_module.so;
+
+worker_processes 1;
+pid /tmp/nginx.pid;
+error_log /dev/stderr warn;
+
+events {
+    worker_connections 256;
+}
+
+rtmp {
+    access_log off;
+
+    server {
+        listen 1935;
+        chunk_size 4096;
+
+        # OBS publishes to rtmp://<relay address>/<INGEST_APP>/<any stream key>.
+        # The app name is the secret; any other name is refused.
+        application ${INGEST_APP} {
+            live on;
+            record off;
+            allow publish ${PUBLISH_FROM};
+            deny publish all;
+            # Nobody watches from the relay.
+            deny play all;
+            # If a platform drops, try it again after 2 seconds.
+            push_reconnect 2s;
+            # A copy of the same stream to each platform with a key.
+${PUSH_LINES}
+        }
+    }
+}
+
+http {
+    access_log off;
+    client_body_temp_path /tmp/client_body;
+    proxy_temp_path /tmp/proxy;
+    fastcgi_temp_path /tmp/fastcgi;
+    uwsgi_temp_path /tmp/uwsgi;
+    scgi_temp_path /tmp/scgi;
+
+    # Admin page: what is connected and how many bytes went out. docker
+    # compose publishes it on the VPS's own 127.0.0.1 only.
+    server {
+        listen 8080;
+        location = / {
+            rtmp_stat all;
+        }
+        location / {
+            return 404;
+        }
+    }
+}

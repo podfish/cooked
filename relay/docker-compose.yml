@@ -1,0 +1,45 @@
+# Cooked relay. Copy .env.example to .env, fill it in, then: docker compose up -d --build
+#
+# Ports: RTMP ingest only on the WireGuard address (RELAY_BIND_ADDRESS), the
+# admin page only on the VPS's own 127.0.0.1. Nothing new on the public address.
+name: cooked-relay
+
+services:
+  relay:
+    build: .
+    image: cooked-relay:local
+    container_name: cooked-relay
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${RELAY_BIND_ADDRESS:?set RELAY_BIND_ADDRESS in .env}:1935:1935"
+      - "127.0.0.1:${RELAY_ADMIN_PORT:-8935}:8080"
+    networks:
+      - relay
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "3"
+
+networks:
+  # Its own bridge with a fixed name and subnet, so the host firewall rule in
+  # no-route-home.sh can stop it reaching the WireGuard tunnel or home.
+  relay:
+    name: cooked-relay
+    driver: bridge
+    enable_ipv6: false
+    driver_opts:
+      com.docker.network.bridge.name: br-cooked-relay
+    ipam:
+      config:
+        - subnet: ${RELAY_SUBNET:-172.31.250.0/24}
