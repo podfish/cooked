@@ -1,22 +1,36 @@
 # Cooked
 
+## Stream your Xbox from the couch. No capture card.
+
+Cooked takes the console's own stream, adds your phone as the camera, and goes live on every platform at once.
+
+You play on the TV as usual. Cooked receives the console's own remote play stream (not a capture of a window), mixes in your phone camera and overlays in OBS, and sends one upload to a relay that copies it to Twitch, YouTube, TikTok, Kick and Facebook. Cooked is free and open source under the MIT license.
+
 > "Chat, we're cooked."
-
-Cooked is an open source studio for streaming Xbox games from the couch to every platform at once. It takes the console's own remote play stream, mixes it with your phone camera and your overlays, and sends one upload to a relay that copies it to Twitch, YouTube, Kick, Facebook and TikTok.
-
-No capture card. No screen capture. You play on the TV, and Cooked handles the show.
 
 ## Status
 
-**Early prototype.**
+**Early. Not ready for general use.** Cooked is being built in the open, one short sprint at a time, and the first goal is one streamer going live every week. Expect rough edges, missing steps and breaking changes.
 
-What exists today:
+What works today (prototype, Dec 2026):
 
-- [Design](docs/design.md): capture routes, studio, sync, relay, platform sign-ins, and a weekend prototype plan.
+- The [stream test](prototype/stream-test/README.md) signs in to Xbox, lists your consoles and plays a console's stream at 1080p60 in its own page, with sound, controller input and wake from sleep. No screen or window capture.
+- The same stream plays in OBS as a Browser Source ([The console stream in OBS](docs/obs-browser-source.md)).
+
+Being built now: the relay to Twitch and YouTube, and the phone camera in OBS. The plan and backlog are in the [issues](https://github.com/podfish/cooked/issues) and [milestones](https://github.com/podfish/cooked/milestones).
+
+More reading:
+
+- [Design](docs/design.md): capture routes, studio, sync, relay, platform sign-ins.
 - [Architecture](docs/architecture.md): how the parts fit together, with a diagram.
-- [Stream test](prototype/stream-test/README.md): a small local page that signs in to Xbox, lists your consoles and plays a console's remote play stream in its own window, with no screen or window capture.
 
-Prototype tests so far: the TV keeps showing the game while remote play runs (Xbox app), and Greenlight plays the console stream on the PC. The stream test page is the next check: the same stream, played by Cooked's own code.
+### Known issue fixed: sound but no picture
+
+On Dec 30 2026 the stream sometimes played sound with a black picture. Two causes were possible: the TV being off, or the video codec the page asked for. Later that day the stream showed picture and sound with the TV off, so the TV was not the cause. The fix is the stream page asking the console for H.264 first. If you still see sound with no picture, please [open an issue](https://github.com/podfish/cooked/issues).
+
+## Tip jar
+
+Cooked is free. A tip jar link will go here once it is set up.
 
 ## How it is meant to work
 
