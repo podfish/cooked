@@ -90,3 +90,27 @@ Also attach the two CSV files from `logs/` if you can.
 - CPU in the logger is OBS as a whole. The `obs-browser-page` processes in Task Manager are the browser source on its own, if you want that split.
 - Skipped frames only count while OBS is recording or streaming.
 - **Picture freezes but sound keeps going:** look at the browser log around that time. A rise in `videoLost` or `nacks` followed by a rise in `keyframeAsks` means video packets were lost and the browser waited for a fresh full frame from the console. No loss there points at decoding or OBS instead.
+
+## Results: Dec 31, 2026 (SAURON, Xbox on the same wired LAN)
+
+Two runs on SAURON (i9-14900KF, RTX 4070 Ti, NVENC), with OBS from the Microsoft Store and the stream at 1080p60. The game was GTA, and the sync moment was a truck's backfire (a flame and a bang).
+
+| Check | Run 1 | Run 2 |
+| --- | --- | --- |
+| Lip-sync at 0, 5 and 10 min | Good in all three recordings | Good |
+| Drift over the run | None seen | None seen |
+| Sync Offset needed | No | No |
+| Frames missed (rendering lag) | 0 | 0 |
+| Frames skipped (encoding lag) | 0 | 0 |
+| OBS CPU, any phase | 0.2 to 0.5% | 0.2 to 0.4% |
+| Picture freezes | One of about 4 s near the start of the last recording; sound kept playing | None |
+| Browser log | Not written (source not on `log=1`) | About 9 min, see below |
+
+Browser log, run 2: 1920 × 1080 at 59 to 61 fps throughout, about 17 Mbps from the console, round trip 0 to 2 ms on the LAN, no dropped frames, no lost video packets and no resends. The browser asked the console for a fresh full frame twice in 9 minutes, without any loss. Sound ran about 20 ms behind the picture inside the browser, which is under one and a half frames and in line with what was heard.
+
+What this means:
+
+- The OBS view holds up over a 10-minute session on the streaming PC. Lip-sync needs no offset.
+- OBS's own CPU barely moves, because the browser source decodes in separate `obs-browser-page` processes and NVENC encodes on the GPU. The cost of showing versus hiding the source wasn't measured; it would show in those processes in Task Manager.
+- The run 1 freeze isn't explained. Run 1 had no loss columns. If it happens again, check `videoLost`, `nacks` and `keyframeAsks` around that time.
+- The console stream comes in at about 17 Mbps on the LAN. That is inbound to the streaming PC only and doesn't touch the relay's outbound budget.
