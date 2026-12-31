@@ -38,6 +38,7 @@ Then:
 - Delay: compare the TV and the PC by eye. The Checks box also shows the network round trip and the buffer delay.
 - Sound plays on the PC.
 - Controllers: the console's own controller stays in charge by default, even if you turn it on after the stream starts. Tick **Use this PC's controller** to play with a controller on this PC (press a button on it once); untick it, or press **Disconnect this PC's controller**, to hand control back. Each new stream starts with the box unticked.
+- The console ends a stream after about a minute (reason KickForNoClientConnection) if no controller was ever announced to it. So at the start the page announces controller 0 and removes it straight away, which keeps the stream up without taking over from the console's controller. `?pad0=1` announces it and leaves it (it still gets no input); `?pad0=0` announces nothing, for comparison.
 - Xbox button on this PC's controller: Windows Game Bar takes it, so hold **View** and **Menu** together, or press **Press the Xbox button** on the page (outside full screen). Both work while the box is ticked.
 - Picture size and frame rate in the Checks box.
 

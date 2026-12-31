@@ -111,8 +111,9 @@ export async function connectPlayer({ sessionId, elementId, gamepadsEnabled = fa
         const profile = (query.get('h264') || '').replace(/[^0-9a-fA-F]/g, '').slice(0, 6)
         player.setCodecPreferences('video/H264', { profiles: profile ? [profile.toLowerCase()] : [] })
     }
-    const announceDefaultPad = new URLSearchParams(window.location.search).get('pad0') === '1'
-    const gamepads = useOwnGamepadAnnouncements(player, window, { enabled: gamepadsEnabled, announceDefaultPad })
+    const pad0 = new URLSearchParams(window.location.search).get('pad0')
+    const defaultPad = pad0 === '1' ? 'keep' : pad0 === '0' ? 'none' : 'blip'
+    const gamepads = useOwnGamepadAnnouncements(player, window, { enabled: gamepadsEnabled, defaultPad })
     const pc = player._webrtcClient
     const connection = { player, pc, gamepads, iceInfo: { candidates: [], remote: [] } }
     onCreated(connection)

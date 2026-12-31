@@ -79,7 +79,14 @@ export function mapGuideCombo(state) {
 }
 
 // Hooks the announcer into a player's control channel. Call after player.bind().
-export function useOwnGamepadAnnouncements(player, win = window, { enabled = false, announceDefaultPad = false } = {}) {
+// defaultPad: what to tell the console about controller 0 at start.
+//   'blip' (default): announce it, then remove it straight away, as the newer
+//     player library does. The console ends a stream after about a minute if
+//     no controller was ever announced (KickForNoClientConnection, Dec 30),
+//     and a removed controller can't take over from the console's own.
+//   'keep' (?pad0=1): announce it and leave it, still sending it no input.
+//   'none' (?pad0=0): announce nothing, the Dec 17 behaviour.
+export function useOwnGamepadAnnouncements(player, win = window, { enabled = false, announceDefaultPad = false, defaultPad = announceDefaultPad ? 'keep' : 'blip' } = {}) {
     const control = player.getChannelProcessor('control')
     if (!control) {
         return { setEnabled() {}, stop() {} }
@@ -105,11 +112,13 @@ export function useOwnGamepadAnnouncements(player, win = window, { enabled = fal
     const originalStart = control.start.bind(control)
     control.start = () => {
         originalStart()
-        if (announceDefaultPad) {
-            // Test switch (?pad0=1): tell the console about controller 0 as the
-            // library does, while still sending it no input.
-            console.log('[cooked] Announcing controller 0 to the console (pad0 test)')
+        if (defaultPad === 'keep') {
+            console.log('[cooked] Announcing controller 0 to the console (pad0=1)')
             sendAdded(0)
+        } else if (defaultPad === 'blip') {
+            console.log('[cooked] Announcing controller 0 and removing it, so the console counts this client as connected')
+            sendAdded(0)
+            sendRemoved(0)
         }
         announcer.start()
     }
