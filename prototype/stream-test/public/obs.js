@@ -100,10 +100,25 @@ async function playOnce(serverId) {
     return new Promise((resolve, reject) => {
         let disconnectedTimer
         const connectTimer = setTimeout(() => resolve('did not connect within ' + CONNECT_TIMEOUT_MS / 1000 + ' seconds'), CONNECT_TIMEOUT_MS)
+        // What the player tells the console each second: frames shown (the
+        // console wants a report for each) and input packets sent.
+        const counts = { video: '?', metadata: '?' }
+        let countTimer
+        let connectedAt
         const finish = (reason) => {
             clearTimeout(connectTimer)
             clearTimeout(disconnectedTimer)
+            clearInterval(countTimer)
+            const after = connectedAt ? ' after ' + Math.round((Date.now() - connectedAt) / 1000) + ' s' : ''
+            report('Stream ' + reason + after + '. Last second: ' + counts.video + ' frames reported, ' + counts.metadata + ' input packets. ' + linkStates())
             resolve(reason)
+        }
+        const linkStates = () => {
+            const pc = current.pc
+            if (!pc) {
+                return ''
+            }
+            return 'Link ' + pc.connectionState + ', ICE ' + pc.iceConnectionState + '.'
         }
 
         // Counts as connected once either the player's input channel opens or
@@ -116,6 +131,10 @@ async function playOnce(serverId) {
                 return
             }
             current.connected = true
+            connectedAt = Date.now()
+            countTimer = setInterval(() => {
+                report('Still playing: ' + counts.video + ' frames reported, ' + counts.metadata + ' input packets in the last second. ' + linkStates())
+            }, 10000)
             current.stopKeepalive()
             current.stopKeepalive = startKeepalive(session.id)
             show('')
@@ -132,6 +151,13 @@ async function playOnce(serverId) {
                 current.player = created.player
                 current.gamepads = created.gamepads
                 current.pc = created.pc
+                try {
+                    const bus = created.player.getEventBus()
+                    bus.on('fps_video', (e) => { counts.video = e.fps })
+                    bus.on('fps_metadata', (e) => { counts.metadata = e.fps })
+                } catch {
+                    // Older player without these events: counts stay '?'.
+                }
             },
             onPeerConnection: (pc) => {
                 pc.addEventListener('connectionstatechange', () => {
