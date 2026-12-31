@@ -16,8 +16,9 @@ const MIME = {
 
 const MAX_BODY = 256 * 1024
 
-// Short addresses for the pages: / is the test page, /obs the view for OBS.
-const PAGES = { '/': 'index.html', '/obs': 'obs.html' }
+// Short addresses for the pages: / is the test page, /obs the view for OBS,
+// /camera the phone camera links.
+const PAGES = { '/': 'index.html', '/obs': 'obs.html', '/camera': 'camera.html' }
 
 /**
  * @param {object} opts
