@@ -43,12 +43,15 @@ Add these to the end of the URL, after `?` (or `&` if the link already has a `?`
 | --- | --- |
 | `console=<ID>` | Stream that console. **Copy OBS link** adds it for you. |
 | `stats=1` | Small numbers in the top-left corner for this test: picture size and frame rate, data rate, round trip, dropped frames, and the browser's video and sound buffers. **They show on stream**, so take it off afterwards. |
+| `log=1` | Sends the same numbers as `stats=1` to the helper every 10 seconds, which writes them to a CSV file. Nothing shows on stream. Used by the [OBS quality check](obs-quality-check.md). |
 | `text=0` | Never show any text, even while connecting. |
 | `background=transparent` | Transparent instead of black around the picture. |
 
 Example: `http://127.0.0.1:5280/obs?console=F4001234ABCD&stats=1`
 
 ## What to check
+
+For a timed 10-minute run with logs, use the [OBS quality check](obs-quality-check.md).
 
 1. **Picture plays.** The source shows the game and fills the frame with nothing around it: no buttons, no text. The TV keeps showing the game.
 2. **Sound plays through OBS.** In the **Audio Mixer**, the source's own meter moves with the game sound. If **Desktop Audio** moves too, you may be capturing the sound twice; the source's meter is the one that should carry it.

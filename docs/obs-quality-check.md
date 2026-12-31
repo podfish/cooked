@@ -1,0 +1,85 @@
+# OBS quality check (10 minutes)
+
+Does the console stream hold up in OBS over a real session? This check answers that for issue #3: lip-sync, drift, CPU and dropped frames. Run it on the streaming PC (SAURON), on the same network as the Xbox.
+
+Two logs do the counting, so you only need eyes and ears for lip-sync:
+
+- **OBS's own numbers** (CPU, missed and skipped frames) from `npm run obs-log`, through obs-websocket.
+- **The browser's numbers** (frame rate, data rate, dropped frames, sound buffer against picture buffer) from the OBS view opened with `log=1`.
+
+Both go to `prototype/stream-test/logs/` as CSV files. That folder is never committed.
+
+## Before you start
+
+1. Pull the latest code and start the helper:
+   ```
+   cd cooked\prototype\stream-test
+   git pull
+   npm install
+   npm start
+   ```
+2. In OBS: **Tools → WebSocket Server Settings**, tick **Enable WebSocket server**. Note the password if authentication is on.
+3. In the Cooked browser source's properties, add `log=1` to the URL, for example `http://127.0.0.1:5280/obs?log=1`. Press **Refresh cache of current page**. Nothing changes on screen.
+4. Open **Docks → Stats** in OBS.
+5. In a second terminal, start the OBS logger:
+   ```
+   cd cooked\prototype\stream-test
+   $env:OBS_WS_PASSWORD = "your OBS websocket password"
+   npm run obs-log
+   ```
+   It says "Connected to OBS" and prints a line every 5 seconds.
+6. Pick a game with a clear sound-and-picture moment you can repeat: a menu click, a jump, a gunshot.
+
+## The run
+
+Type the word in the logger window and press Enter at each step. That labels the log lines.
+
+| Minute | Do this | Type |
+| --- | --- | --- |
+| 0 | Source showing, OBS in front. **Start Recording**. Do the sound-and-picture moment a few times. | `shown` |
+| 1 | **Stop Recording**. Keep playing. | |
+| 2 | Hide the source (eye icon) for one minute. | `hidden` |
+| 3 | Show it again. | `shown` |
+| 4 | Minimize OBS (or put the game window in front) for one minute. | `minimized` |
+| 5 | Bring OBS back. **Start Recording**, do the moment again, **Stop Recording**. | `shown` |
+| 6 to 9 | Keep playing. Leave OBS minimized for part of it if that's how you'd stream. | |
+| 10 | **Start Recording**, do the moment again, **Stop Recording**. Press Ctrl+C in the logger. | |
+
+Ctrl+C prints a table: average and highest CPU, missed frames and skipped frames for each word you typed.
+
+## Lip-sync and drift
+
+Play the three recordings (minutes 0, 5 and 10). For each one:
+
+- Does the sound land with the picture, early or late?
+- Roughly how much: in step, about a frame (17 ms), or clearly off (100 ms or more)?
+
+If it's off by the same amount every time, that's a fixed offset; set **Sync Offset** in **Advanced Audio Properties** and note it. If it gets worse from minute 0 to minute 10, that's drift.
+
+The `soundLeadMs` column in the browser log is a hint only: the browser's sound buffer minus its picture buffer. It leaves out OBS's own audio buffering.
+
+## Results
+
+Copy this into a comment on issue #3, or send it in the task thread.
+
+| Check | Result |
+| --- | --- |
+| Lip-sync at 0 min | |
+| Lip-sync at 5 min | |
+| Lip-sync at 10 min | |
+| Sync Offset needed | |
+| CPU, source shown (avg / max) | |
+| CPU, source hidden (avg / max) | |
+| CPU, OBS minimized (avg / max) | |
+| Frames missed (rendering lag), whole run | |
+| Frames skipped (encoding lag), whole run | |
+| Browser dropped frames (last `dropped` value) | |
+| Stream drops or restarts during the run | |
+
+Also attach the two CSV files from `logs/` if you can.
+
+## Notes
+
+- Hiding the source doesn't stop it: the browser keeps playing unless **Shutdown source when not visible** is ticked. So "hidden" measures the cost of a hidden but running source.
+- CPU in the logger is OBS as a whole. The `obs-browser-page` processes in Task Manager are the browser source on its own, if you want that split.
+- Skipped frames only count while OBS is recording or streaming.
