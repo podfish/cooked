@@ -38,8 +38,18 @@ function show(text) {
     messageEl.textContent = text || ''
     messageEl.hidden = !options.text || !text
     if (text) {
-        console.log('[cooked obs]', text)
+        report(text)
     }
+}
+
+// OBS doesn't keep the page's own log, so the helper's window shows it.
+function report(text) {
+    console.log('[cooked obs]', text)
+    fetch('/api/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ view: 'obs', message: text }),
+    }).catch(() => {})
 }
 
 async function signedIn() {
@@ -96,6 +106,24 @@ async function playOnce(serverId) {
             resolve(reason)
         }
 
+        // Counts as connected once either the player's input channel opens or
+        // the browser's own link says connected, whichever comes first, so the
+        // connect timer can't end a stream that is already playing.
+        const markConnected = (how) => {
+            clearTimeout(connectTimer)
+            clearTimeout(disconnectedTimer)
+            if (current.connected) {
+                return
+            }
+            current.connected = true
+            current.stopKeepalive()
+            current.stopKeepalive = startKeepalive(session.id)
+            show('')
+            report('Stream playing (' + how + ')')
+            playSound()
+            startStats()
+        }
+
         connectPlayer({
             sessionId: session.id,
             elementId: 'stream',
@@ -105,16 +133,16 @@ async function playOnce(serverId) {
                 current.gamepads = created.gamepads
                 current.pc = created.pc
             },
+            onPeerConnection: (pc) => {
+                pc.addEventListener('connectionstatechange', () => {
+                    if (pc.connectionState === 'connected') {
+                        markConnected('browser link connected')
+                    }
+                })
+            },
             onConnectionState: (state) => {
                 if (state === 'connected') {
-                    clearTimeout(connectTimer)
-                    clearTimeout(disconnectedTimer)
-                    current.connected = true
-                    current.stopKeepalive()
-                    current.stopKeepalive = startKeepalive(session.id)
-                    show('')
-                    playSound()
-                    startStats()
+                    markConnected('player input channel open')
                 } else if (state === 'disconnected') {
                     // WebRTC links often come back from "disconnected" by themselves.
                     clearTimeout(disconnectedTimer)

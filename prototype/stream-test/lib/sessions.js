@@ -47,6 +47,7 @@ export class SessionManager {
             connectSent: false,
         }
         this._sessions.set(sessionId, session)
+        console.log('[session] Started ' + String(sessionId).slice(0, 8) + ' (' + session.view + ')')
         this._schedule(sessionId)
         return this.get(sessionId)
     }
@@ -79,6 +80,7 @@ export class SessionManager {
         const out = []
         for (const s of [...this._sessions.values()]) {
             if (now - s.lastSeen > this._staleMs) {
+                console.log('[session] Forgot ' + String(s.id).slice(0, 8) + ' (' + s.view + '): no page asked about it for ' + Math.round(this._staleMs / 1000) + ' s')
                 clearTimeout(s.timer)
                 this._sessions.delete(s.id)
                 if (s.playerState !== 'failed') {
@@ -171,6 +173,7 @@ export class SessionManager {
                 return
 
             case 'Failed':
+                console.log('[session] ' + String(sessionId).slice(0, 8) + ' failed at the service:', JSON.stringify(result.errorDetails || {}).slice(0, 300))
                 s.playerState = 'failed'
                 s.errorDetails = result.errorDetails
                 return

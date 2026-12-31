@@ -119,8 +119,29 @@ const handler = createRouter({
         'POST /api/sessions/:id/sdp': async ({ params, body }) => (await known(params.id)).sendSdp(params.id, String(body.sdp || '')),
         'POST /api/sessions/:id/chatsdp': async ({ params, body }) => (await known(params.id)).sendChatSdp(params.id, String(body.sdp || '')),
         'POST /api/sessions/:id/ice': async ({ params, body }) => (await known(params.id)).sendIce(params.id, Array.isArray(body.candidates) ? body.candidates : []),
-        'POST /api/sessions/:id/keepalive': async ({ params }) => (await known(params.id)).keepalive(params.id),
-        'DELETE /api/sessions/:id': async ({ params }) => { await sessions.stop(params.id); return { ok: true } },
+        'POST /api/sessions/:id/keepalive': async ({ params }) => {
+            try {
+                return await (await known(params.id)).keepalive(params.id)
+            } catch (error) {
+                console.error('[session] Keepalive failed for ' + shortId(params.id) + ':', describeError(error))
+                throw error
+            }
+        },
+        'DELETE /api/sessions/:id': async ({ params }) => {
+            const s = sessions.get(params.id)
+            console.log('[session] Stop asked for ' + shortId(params.id) + (s ? ' (' + s.view + ')' : ''))
+            await sessions.stop(params.id)
+            return { ok: true }
+        },
+        // The OBS view has no window to show errors in, so it reports here.
+        'POST /api/log': async ({ body }) => {
+            const view = String(body.view || 'page').replace(/[^a-z]/g, '').slice(0, 10)
+            const text = String(body.message || '').replace(/[\r\n]+/g, ' ').slice(0, 300)
+            if (text) {
+                console.log('[' + view + '] ' + text)
+            }
+            return { ok: true }
+        },
     },
 })
 
@@ -130,6 +151,10 @@ async function known(sessionId) {
     }
     sessions.touch(sessionId)
     return getClient()
+}
+
+function shortId(id) {
+    return String(id).slice(0, 8)
 }
 
 function notFound() {
