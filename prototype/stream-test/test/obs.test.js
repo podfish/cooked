@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { parseObsOptions } from '../public/obs-options.js'
 import { audioLeadMs, summarizeStats } from '../public/stats.js'
-import { failureMessage, tabOwnerId } from '../public/stream-session.js'
+import { failureMessage, keepaliveSeconds, startKeepalive, tabOwnerId } from '../public/stream-session.js'
 
 test('OBS view defaults: first console, text on, no stats, black', () => {
     assert.deepEqual(parseObsOptions(''), { console: undefined, stats: false, text: true, background: 'black' })
@@ -41,4 +41,26 @@ test('tabOwnerId keeps one id per tab', () => {
 test('failureMessage explains a console that is not on Xbox network', () => {
     assert.match(failureMessage({ code: 'WNSError', message: 'WaitingForServerToRegister' }), /not connected to Xbox network/)
     assert.equal(failureMessage(undefined), '[Failed] ')
+})
+
+test('keepaliveSeconds follows the service and stays between 5 and 30', () => {
+    assert.equal(keepaliveSeconds(undefined), 30)
+    assert.equal(keepaliveSeconds({ keepAlivePulseInSeconds: 20 }), 16)
+    assert.equal(keepaliveSeconds({ keepAlivePulseInSeconds: 2 }), 5)
+    assert.equal(keepaliveSeconds({ keepAlivePulseInSeconds: 600 }), 30)
+    assert.equal(keepaliveSeconds({ keepAlivePulseInSeconds: 'x' }), 30)
+})
+
+test('startKeepalive sends one straight away and schedules the next', async () => {
+    const sent = []
+    const timers = []
+    const stop = startKeepalive('abc', {
+        sendNow: async (method, path) => { sent.push(method + ' ' + path); return { keepAlivePulseInSeconds: 10 } },
+        setTimer: (fn, ms) => { timers.push(ms); return timers.length },
+        clearTimer: () => {},
+    })
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.deepEqual(sent, ['POST /api/sessions/abc/keepalive'])
+    assert.deepEqual(timers, [8000])
+    stop()
 })

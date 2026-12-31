@@ -128,7 +128,9 @@ const handler = createRouter({
         },
         'POST /api/sessions/:id/keepalive': async ({ params }) => {
             try {
-                return await (await known(params.id)).keepalive(params.id)
+                const result = await (await known(params.id)).keepalive(params.id)
+                console.log('[session] Keepalive for ' + shortId(params.id) + ' answered: ' + (JSON.stringify(result ?? null) || '').slice(0, 200))
+                return result ?? { ok: true }
             } catch (error) {
                 console.error('[session] Keepalive failed for ' + shortId(params.id) + ':', describeError(error))
                 throw error

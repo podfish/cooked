@@ -148,12 +148,40 @@ export async function connectPlayer({ sessionId, elementId, gamepadsEnabled = fa
     return connection
 }
 
-/** Sends a keepalive every 30 seconds. Returns a function that stops it. */
-export function startKeepalive(sessionId) {
-    const timer = setInterval(() => {
-        api('POST', '/api/sessions/' + sessionId + '/keepalive').catch((error) => console.warn('Keepalive failed:', error))
-    }, 30 * 1000)
-    return () => clearInterval(timer)
+/**
+ * Sends a keepalive straight away and then every 30 seconds, or as often as
+ * the service's answer asks (keepAlivePulseInSeconds). Returns a function that
+ * stops it.
+ */
+export function startKeepalive(sessionId, { sendNow = api, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+    let timer
+    let stopped = false
+    const pulse = async () => {
+        let seconds = 30
+        try {
+            const result = await sendNow('POST', '/api/sessions/' + sessionId + '/keepalive')
+            seconds = keepaliveSeconds(result, seconds)
+        } catch (error) {
+            console.warn('Keepalive failed:', error)
+        }
+        if (!stopped) {
+            timer = setTimer(pulse, seconds * 1000)
+        }
+    }
+    pulse()
+    return () => {
+        stopped = true
+        clearTimer(timer)
+    }
+}
+
+/** The service's asked-for keepalive gap in seconds, kept between 5 and 30. */
+export function keepaliveSeconds(result, fallback = 30) {
+    const asked = Number(result && result.keepAlivePulseInSeconds)
+    if (!Number.isFinite(asked) || asked <= 0) {
+        return fallback
+    }
+    return Math.min(30, Math.max(5, Math.floor(asked * 0.8)))
 }
 
 function waitForIceGathering(pc, timeoutMs) {
