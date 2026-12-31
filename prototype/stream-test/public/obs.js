@@ -42,15 +42,38 @@ function show(text) {
     }
 }
 
+// The player logs the console's own messages and its channels opening and
+// closing. OBS keeps none of that, so pass those lines to the helper too.
+const playerLog = console.log.bind(console)
+const PLAYER_LINES = /Received json|Channel state changed|onClose|onClosing|Got close channel|Got error channel/
+console.log = (...args) => {
+    playerLog(...args)
+    const first = String(args[0] ?? '')
+    if (first.startsWith('xCloudPlayer') && PLAYER_LINES.test(first)) {
+        let detail = ''
+        try {
+            detail = args.slice(1).map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ')
+        } catch {
+            detail = ''
+        }
+        sendLog('player', first.replace(/^xCloudPlayer\s*/, '') + ' ' + detail)
+    }
+}
+
 // OBS doesn't keep the page's own log, so the helper's window shows it.
 function report(text) {
-    console.log('[cooked obs]', text)
+    playerLog('[cooked obs]', text)
+    sendLog('obs', text)
+}
+
+function sendLog(view, text) {
     fetch('/api/log', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ view: 'obs', message: text }),
+        body: JSON.stringify({ view, message: text }),
     }).catch(() => {})
 }
+
 
 async function signedIn() {
     for (;;) {
@@ -111,6 +134,8 @@ async function playOnce(serverId) {
             clearInterval(countTimer)
             const after = connectedAt ? ' after ' + Math.round((Date.now() - connectedAt) / 1000) + ' s' : ''
             report('Stream ' + reason + after + '. Last second: ' + counts.video + ' frames reported, ' + counts.metadata + ' input packets. ' + linkStates())
+            // Ask the service what it thinks happened. The helper logs it.
+            fetch('/api/sessions/' + session.id + '/service-state').catch(() => {})
             resolve(reason)
         }
         const linkStates = () => {

@@ -119,6 +119,13 @@ const handler = createRouter({
         'POST /api/sessions/:id/sdp': async ({ params, body }) => (await known(params.id)).sendSdp(params.id, String(body.sdp || '')),
         'POST /api/sessions/:id/chatsdp': async ({ params, body }) => (await known(params.id)).sendChatSdp(params.id, String(body.sdp || '')),
         'POST /api/sessions/:id/ice': async ({ params, body }) => (await known(params.id)).sendIce(params.id, Array.isArray(body.candidates) ? body.candidates : []),
+        // What the streaming service says about a session right now, for
+        // working out why a stream ended.
+        'GET /api/sessions/:id/service-state': async ({ params }) => {
+            const result = await (await known(params.id)).getState(params.id)
+            console.log('[session] Service says ' + shortId(params.id) + ' is ' + (result.state || '?') + (result.errorDetails ? ': ' + JSON.stringify(result.errorDetails).slice(0, 300) : ''))
+            return { state: result.state, errorDetails: result.errorDetails }
+        },
         'POST /api/sessions/:id/keepalive': async ({ params }) => {
             try {
                 return await (await known(params.id)).keepalive(params.id)
@@ -136,7 +143,7 @@ const handler = createRouter({
         // The OBS view has no window to show errors in, so it reports here.
         'POST /api/log': async ({ body }) => {
             const view = String(body.view || 'page').replace(/[^a-z]/g, '').slice(0, 10)
-            const text = String(body.message || '').replace(/[\r\n]+/g, ' ').slice(0, 300)
+            const text = String(body.message || '').replace(/[\r\n]+/g, ' ').slice(0, 500)
             if (text) {
                 console.log('[' + view + '] ' + text)
             }
