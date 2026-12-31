@@ -34,7 +34,7 @@ Write down:
 | 2 | | | | |
 | 3 | | | | |
 
-- **Camera later than the game** (most likely): add that delay to the game source in OBS (right-click the game source → **Filters** → **Render Delay**) only if you want your reactions to line up with the game. Usually a small camera lag is fine.
+- **Camera later than the game** (most likely): to line your reactions up with the game, add that delay to the game source in OBS, both as a **Render Delay** filter and as the source's **Sync Offset** in Advanced Audio Properties, so its sound stays with its picture. See the results below.
 - **Camera earlier than the game**: add **Render Delay** to the camera source instead.
 
 This reading includes the TV's own display lag on the camera side, so the true camera delay is a little smaller than measured. For lining up what viewers see, the measured number is the one that matters.
@@ -56,4 +56,9 @@ Phone on home Wi-Fi, streaming PC (SAURON) on the wired network with the Xbox, O
 | 1 | 30 fps | 5 frames, about 167 ms |
 | 2 | 60 fps | 11 frames, about 183 ms |
 
-The camera shows the TV about **170 to 185 ms** after the game source does. That includes the TV's own display lag, so the camera path itself is a little faster. To line your reactions up with the game for viewers, add a **Render Delay** of about 150 to 180 ms to the game source. This only changes what viewers see, not your play on the TV.
+The camera shows the TV about **170 to 185 ms** after the game source does. That includes the TV's own display lag, so the camera path itself is a little faster. To line your reactions up with the game for viewers, delay the game source by the same amount, picture and sound together:
+
+1. Game source → **Filters** → **+** → **Render Delay**: 165 ms.
+2. **Edit → Advanced Audio Properties** → the game source's **Sync Offset**: 165 ms. Render Delay holds back only the picture, so without this the game's lip-sync breaks.
+
+Tested Dec 31 with 165 ms on both: no delay you can see between the camera and the game. This only changes what viewers see, not your play on the TV.
