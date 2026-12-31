@@ -8,6 +8,7 @@
 // It only listens on 127.0.0.1 and only answers requests addressed to that
 // host, so other machines and web pages can't use your sign-in through it.
 
+import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +19,7 @@ import { XHomeClient } from './lib/xhome.js'
 import { SessionManager } from './lib/sessions.js'
 import { createRouter } from './lib/router.js'
 import { wakeConsole, powerStateOf } from './lib/wake.js'
+import { PAGE_COLUMNS, csvLine, logFileName, pageCsvLine } from './lib/quality-log.js'
 
 const require = createRequire(import.meta.url)
 const XboxWebApi = require('xbox-webapi').default
@@ -142,6 +144,12 @@ const handler = createRouter({
             await sessions.stop(params.id)
             return { ok: true }
         },
+        // The OBS view opened with log=1 sends its numbers every 10 seconds
+        // for the OBS quality check; they go to logs/obs-view-<time>.csv.
+        'POST /api/stats': async ({ body }) => {
+            fs.appendFileSync(viewLogFile(), pageCsvLine(body))
+            return { ok: true }
+        },
         // The OBS view has no window to show errors in, so it reports here.
         'POST /api/log': async ({ body }) => {
             const view = String(body.view || 'page').replace(/[^a-z]/g, '').slice(0, 10)
@@ -153,6 +161,18 @@ const handler = createRouter({
         },
     },
 })
+
+let viewLog
+function viewLogFile() {
+    if (!viewLog) {
+        const dir = path.join(HERE, 'logs')
+        fs.mkdirSync(dir, { recursive: true })
+        viewLog = path.join(dir, logFileName('obs-view'))
+        fs.writeFileSync(viewLog, csvLine(PAGE_COLUMNS))
+        console.log('[stats] Logging the OBS view to ' + viewLog)
+    }
+    return viewLog
+}
 
 async function known(sessionId) {
     if (!sessions.has(sessionId)) {

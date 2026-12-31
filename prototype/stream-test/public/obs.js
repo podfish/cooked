@@ -239,11 +239,12 @@ async function endCurrent() {
 }
 
 function startStats() {
-    if (!options.stats) {
+    if (!options.stats && !options.log) {
         return
     }
-    statsEl.hidden = false
+    statsEl.hidden = !options.stats
     lastRaw = undefined
+    let tick = 0
     clearInterval(statsTimer)
     statsTimer = setInterval(async () => {
         const pc = current && current.pc
@@ -253,6 +254,13 @@ function startStats() {
         const out = summarizeStats(await pc.getStats(), lastRaw)
         lastRaw = out._raw
         const lead = audioLeadMs(out)
+        tick += 1
+        if (options.log && tick % 10 === 0) {
+            sendStats(out, lead)
+        }
+        if (!options.stats) {
+            return
+        }
         statsEl.textContent = [
             'picture  ' + (out.width ? out.width + 'x' + out.height + ' @ ' + out.fps + ' fps' : 'waiting'),
             'data     ' + (out.kbps !== undefined ? (out.kbps / 1000).toFixed(1) + ' Mbps' : '…'),
@@ -262,6 +270,19 @@ function startStats() {
             'sound    ' + (lead === undefined ? '…' : lead >= 0 ? lead + ' ms ahead of picture (browser only)' : -lead + ' ms behind picture (browser only)'),
         ].join('\n')
     }, 1000)
+}
+
+// For the OBS quality check: the helper writes these to a CSV file.
+function sendStats(out, lead) {
+    fetch('/api/stats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            width: out.width, height: out.height, fps: out.fps, kbps: out.kbps, rttMs: out.rttMs, dropped: out.dropped,
+            videoBufferMs: out.jitterMs, soundBufferMs: out.audioJitterMs, soundLeadMs: lead,
+            videoLost: out.videoLost, nacks: out.nacks, keyframeAsks: out.keyframeAsks,
+        }),
+    }).catch(() => {})
 }
 
 window.addEventListener('pagehide', () => {
