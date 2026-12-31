@@ -128,3 +128,14 @@ test('serves the OBS view at /obs', async () => {
         assert.match(String(script.headers['content-type']), /javascript/)
     })
 })
+
+test('serves the phone camera page at /camera', async () => {
+    await withServer({}, async (port) => {
+        const res = await request(port, { path: '/camera' })
+        assert.equal(res.status, 200)
+        assert.match(res.body, /Cooked: phone camera/)
+        const script = await request(port, { path: '/camera-links.js' })
+        assert.equal(script.status, 200)
+        assert.match(String(script.headers['content-type']), /javascript/)
+    })
+})
