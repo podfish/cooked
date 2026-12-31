@@ -2,6 +2,7 @@
 // and password once, keeps them in this browser, and shows the two links.
 
 import { cameraLinks, randomToken, validPair } from './camera-links.js'
+import { qrSvg } from './qr.js'
 
 const KEY = 'cooked.camera'
 
@@ -34,6 +35,12 @@ function show(pair) {
     links = cameraLinks(pair)
     document.getElementById('phone-link').textContent = links.phone
     document.getElementById('obs-link').textContent = links.obs
+    // The SVG is built here from the link alone, so it holds only our own markup.
+    try {
+        document.getElementById('phone-qr').innerHTML = qrSvg(links.phone)
+    } catch {
+        document.getElementById('phone-qr').textContent = 'Could not draw the QR code. Copy the link instead.'
+    }
 }
 
 async function copy(text, what) {

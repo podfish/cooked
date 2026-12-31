@@ -5,7 +5,7 @@ Your phone's front camera joins the OBS scene from a browser link. No app, no ac
 ## Set it up
 
 1. Start the stream test helper (`npm start` in `prototype/stream-test`) and open **http://127.0.0.1:5280/camera** on the streaming PC.
-2. Press **Copy phone link** and send it to your phone (a text or email to yourself).
+2. Scan the QR code on that page with your phone's camera. Or press **Copy phone link** and send it to your phone (a text or email to yourself).
 3. On the phone, open the link in Safari or Chrome and allow the camera. The front camera starts straight away.
    - Keep the phone plugged in and the page in front. If the screen locks, the camera stops.
    - Prop the phone in landscape for a wide frame.
