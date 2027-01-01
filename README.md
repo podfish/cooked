@@ -12,12 +12,14 @@ You play on the TV as usual. Cooked receives the console's own remote play strea
 
 **Early. Not ready for general use.** Cooked is being built in the open, one short sprint at a time, and the first goal is one streamer going live every week. Expect rough edges, missing steps and breaking changes.
 
-What works today (prototype, Dec 2026):
+What works today (after Sprint 1, Jan 1 2027):
 
-- The [stream test](prototype/stream-test/README.md) signs in to Xbox, lists your consoles and plays a console's stream at 1080p60 in its own page, with sound, controller input and wake from sleep. No screen or window capture.
-- The same stream plays in OBS as a Browser Source ([The console stream in OBS](docs/obs-browser-source.md)).
+- **Console stream, no capture card:** the [stream test](prototype/stream-test/README.md) signs in to Xbox, lists your consoles and plays a console's stream at 1080p60 in its own page, with sound, controller input and wake from sleep. No screen or window capture.
+- **In OBS:** the same stream plays in OBS as a Browser Source ([The console stream in OBS](docs/obs-browser-source.md)). A 10-minute check showed no skipped frames and about 20 ms of sound lag ([OBS quality check](docs/obs-quality-check.md)).
+- **Phone camera:** scan a QR code on the helper's /camera page and the phone's front camera joins the OBS scene over WebRTC, using VDO.Ninja ([Phone camera in OBS](docs/phone-camera.md)). A 165 ms delay on the game keeps your reactions in step with it.
+- **One upload, two platforms:** a relay on your own VPS takes one stream from OBS over WireGuard and copies it to Twitch and YouTube ([relay](relay/README.md)). First live stream on both: Jan 1 2027, lip-sync good, about 2.6 GB an hour of VPS outbound per platform.
 
-Being built now: the relay to Twitch and YouTube, and the phone camera in OBS. The plan and backlog are in the [issues](https://github.com/podfish/cooked/issues) and [milestones](https://github.com/podfish/cooked/milestones).
+Not yet: Cooked driving OBS for you, overlays, TikTok's vertical feed, combined chat, and Facebook and Kick (they need RTMPS). Setup is still by hand and assumes you can run Node, OBS and Docker. The plan and backlog are in the [issues](https://github.com/podfish/cooked/issues) and [milestones](https://github.com/podfish/cooked/milestones).
 
 More reading:
 
