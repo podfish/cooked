@@ -1,0 +1,22 @@
+# Test setup: the relay plus two stand-in platforms on the relay's network.
+# Used by test/run.sh with docker-compose.yml and test/test.env.
+services:
+  relay:
+    env_file: !override [test/test.env]
+    environment:
+      EXTRA_PUSH: rtmp://twitch-sink:1935/sinkapp0123456789/key1 rtmp://youtube-sink:1935/sinkapp0123456789/key2
+    depends_on: [twitch-sink, youtube-sink]
+
+  twitch-sink:
+    image: cooked-relay:local
+    environment:
+      INGEST_APP: sinkapp0123456789
+    networks: [relay]
+    ports: ["127.0.0.1:18081:8080"]
+
+  youtube-sink:
+    image: cooked-relay:local
+    environment:
+      INGEST_APP: sinkapp0123456789
+    networks: [relay]
+    ports: ["127.0.0.1:18082:8080"]

@@ -1,0 +1,19 @@
+# Puts the relay's no-route-home rules back after a reboot or Docker restart.
+# Install:
+#   sudo cp no-route-home.sh /usr/local/sbin/cooked-relay-no-route-home
+#   sudo cp cooked-relay-firewall.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now cooked-relay-firewall
+[Unit]
+Description=Cooked relay: no route home from its Docker network
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/cooked-relay-no-route-home
+ExecStop=/usr/local/sbin/cooked-relay-no-route-home remove
+
+[Install]
+WantedBy=docker.service
