@@ -38,7 +38,7 @@ You need Docker with the Compose plugin and a working WireGuard tunnel from home
    nano .env
    ```
    - `RELAY_BIND_ADDRESS`: the VPS's WireGuard address.
-   - `PUBLISH_FROM`: your WireGuard subnet, for example `10.99.99.0/24`.
+   - `PUBLISH_FROM`: the address the relay sees OBS coming from, as CIDR. If your home router carries the tunnel and doesn't masquerade, that's the OBS PC's own LAN address, for example `192.168.1.20/32`, not the tunnel subnet. To check it, run `sudo tcpdump -ni wg0 icmp -c 4` on the VPS while the OBS PC pings the VPS's WireGuard address. If OBS keeps reconnecting and `docker compose logs relay` says `access forbidden by rule`, this is the value to fix.
    - `TWITCH_KEY`, `YOUTUBE_KEY`: from each platform's dashboard. Leave TikTok empty for now.
 3. Check that nothing else uses the relay's subnet (`RELAY_SUBNET`, default `172.31.250.0/24`):
    ```
