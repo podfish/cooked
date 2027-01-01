@@ -124,6 +124,16 @@ docker stats --no-stream cooked-relay
 
 Take the difference in the out figure over the 10 minutes and multiply by 6 for an hour. Note it in issue #4.
 
+## Results (Jan 1, 2027)
+
+First real run on the front door VPS, with OBS on the home desktop sending over the home router's WireGuard tunnel.
+
+- **Both platforms:** YouTube (private, then public) and Twitch both showed the stream, from one OBS upload.
+- **Lip-sync:** good on both live streams, checked by the product owner on another device. The relay copies OBS's packets without re-encoding, so the sync set in OBS is what the platforms get.
+- **Outbound:** 779 MB out and 409 MB in after 9 minutes at 6000 Kbps. That's about 5.2 GB an hour for Twitch and YouTube together, or about 2.6 GB per platform, so roughly 385 streaming hours a month on a 2 TB plan.
+- **Footprint:** about 3 MiB of memory and 1.5% CPU.
+- **One snag:** OBS looped between connecting and reconnecting, and the relay log said `access forbidden by rule`. `PUBLISH_FROM` was set to the tunnel subnet, but the relay sees the desktop's own LAN address because the router doesn't masquerade. Setting it to that address fixed it. Step 2 above now explains this.
+
 ## If the tunnel drops mid-stream
 
 - **OBS** loses its connection to the relay and shows Reconnecting. With **Automatically Reconnect** on, it keeps trying on its own.
