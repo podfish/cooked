@@ -14,8 +14,12 @@ services:
     ports:
       - "${RELAY_BIND_ADDRESS:?set RELAY_BIND_ADDRESS in .env}:1935:1935"
       - "127.0.0.1:${RELAY_ADMIN_PORT:-8935}:8080"
+    volumes:
+      - relay-state:/var/lib/cooked-relay
     networks:
       - relay
+    depends_on:
+      - stunnel
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
@@ -25,6 +29,30 @@ services:
       - no-new-privileges:true
     mem_limit: 256m
     pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "3"
+
+  stunnel:
+    build: .
+    image: cooked-relay:local
+    container_name: cooked-relay-stunnel
+    restart: on-failure
+    env_file: .env
+    entrypoint: ["/usr/local/bin/cooked-stunnel"]
+    networks:
+      - relay
+    read_only: true
+    tmpfs:
+      - /tmp:size=4m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 32
     logging:
       driver: json-file
       options:
@@ -43,3 +71,7 @@ networks:
     ipam:
       config:
         - subnet: ${RELAY_SUBNET:-172.31.250.0/24}
+
+volumes:
+  relay-state:
+    name: cooked-relay-state

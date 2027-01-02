@@ -1,22 +1,83 @@
-# Test setup: the relay plus two stand-in platforms on the relay's network.
+# Test setup: relay, stunnel and stand-in platforms on the relay network.
 # Used by test/run.sh with docker-compose.yml and test/test.env.
+x-sink: &sink
+  image: cooked-relay:local
+  environment:
+    INGEST_APP: sinkapp0123456789
+  networks: [relay]
+
 services:
   relay:
     env_file: !override [test/test.env]
     environment:
       EXTRA_PUSH: rtmp://twitch-sink:1935/sinkapp0123456789/key1 rtmp://youtube-sink:1935/sinkapp0123456789/key2
-    depends_on: [twitch-sink, youtube-sink]
+    depends_on:
+      - stunnel
+      - twitch-sink
+      - youtube-sink
+      - tls-front
+      - bad-front
+      - wrong-front
+
+  stunnel:
+    env_file: !override [test/test.env]
+    environment:
+      STUNNEL_CAFILE: /certs/test-ca.crt
+    volumes:
+      - ./test/.certs:/certs:ro
 
   twitch-sink:
-    image: cooked-relay:local
-    environment:
-      INGEST_APP: sinkapp0123456789
-    networks: [relay]
+    <<: *sink
     ports: ["127.0.0.1:18081:8080"]
 
   youtube-sink:
-    image: cooked-relay:local
-    environment:
-      INGEST_APP: sinkapp0123456789
-    networks: [relay]
+    <<: *sink
     ports: ["127.0.0.1:18082:8080"]
+
+  tls-sink:
+    <<: *sink
+    ports: ["127.0.0.1:18083:8080"]
+
+  bad-sink:
+    <<: *sink
+    ports: ["127.0.0.1:18084:8080"]
+
+  yt-primary-sink:
+    <<: *sink
+    ports: ["127.0.0.1:18085:8080"]
+
+  yt-backup-sink:
+    <<: *sink
+    ports: ["127.0.0.1:18086:8080"]
+
+  wrong-sink:
+    <<: *sink
+    ports: ["127.0.0.1:18087:8080"]
+
+  tls-front:
+    image: cooked-relay:local
+    entrypoint: ["/usr/bin/stunnel4", "/certs/stunnel-good.conf"]
+    volumes:
+      - ./test/.certs:/certs:ro
+    networks: [relay]
+    depends_on: [tls-sink]
+
+  bad-front:
+    image: cooked-relay:local
+    entrypoint: ["/usr/bin/stunnel4", "/certs/stunnel-bad.conf"]
+    volumes:
+      - ./test/.certs:/certs:ro
+    networks: [relay]
+    depends_on: [bad-sink]
+
+  wrong-front:
+    image: cooked-relay:local
+    entrypoint: ["/usr/bin/stunnel4", "/certs/stunnel-wrong.conf"]
+    volumes:
+      - ./test/.certs:/certs:ro
+    networks: [relay]
+    depends_on: [wrong-sink]
+
+volumes:
+  relay-state:
+    name: cooked-relay-test-state

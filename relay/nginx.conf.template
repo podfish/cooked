@@ -4,7 +4,7 @@ load_module /usr/lib/nginx/modules/ngx_rtmp_module.so;
 
 worker_processes 1;
 pid /tmp/nginx.pid;
-error_log /dev/stderr warn;
+error_log /tmp/nginx-error.log warn;
 
 events {
     worker_connections 256;
@@ -48,6 +48,11 @@ http {
         listen 8080;
         location = / {
             rtmp_stat all;
+        }
+        location = /bandwidth {
+            alias /tmp/cooked-bandwidth/index.html;
+            default_type text/html;
+            add_header Cache-Control "no-store";
         }
         location / {
             return 404;
