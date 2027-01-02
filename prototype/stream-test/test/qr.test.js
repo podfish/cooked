@@ -13,12 +13,16 @@ test('QR code for a short link matches the decoded golden copy', () => {
     assert.deepEqual(toRows(qrMatrix('https://vdo.ninja/')), GOLDEN)
 })
 
-test('QR code size grows with the text, up to version 10', () => {
+test('QR code size grows with the text, up to version 20', () => {
     assert.equal(qrMatrix('HELLO').length, 21)
     const phoneLink = 'https://vdo.ninja/?push=abcDEFghjkmnpqrstuvw&webcam&facing=front&autostart&password=ZYXWVUTSRQPNMLKJHGFE'
     assert.equal(qrMatrix(phoneLink).length, 41)
     assert.equal(qrMatrix('x'.repeat(213)).length, 57)
-    assert.throws(() => qrMatrix('x'.repeat(214)), /too long/)
+    assert.equal(qrMatrix('x'.repeat(214)).length, 61)
+    assert.equal(qrMatrix('x'.repeat(251)).length, 61)
+    assert.equal(qrMatrix('x'.repeat(252)).length, 65)
+    assert.equal(qrMatrix('x'.repeat(666)).length, 97)
+    assert.throws(() => qrMatrix('x'.repeat(667)), /too long/)
 })
 
 test('QR code has its three finder patterns and timing lines', () => {

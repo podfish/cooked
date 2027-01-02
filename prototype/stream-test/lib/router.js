@@ -18,7 +18,13 @@ const MAX_BODY = 256 * 1024
 
 // Short addresses for the pages: / is the test page, /obs the view for OBS,
 // /camera the phone camera links.
-const PAGES = { '/': 'index.html', '/obs': 'obs.html', '/camera': 'camera.html' }
+const PAGES = {
+    '/': 'index.html',
+    '/obs': 'obs.html',
+    '/camera': 'camera.html',
+    '/studio': 'studio.html',
+    '/overlay': 'overlay.html',
+}
 
 /**
  * @param {object} opts

@@ -139,3 +139,14 @@ test('serves the phone camera page at /camera', async () => {
         assert.match(String(script.headers['content-type']), /javascript/)
     })
 })
+
+test('serves the studio and overlay pages', async () => {
+    await withServer({}, async (port) => {
+        const studio = await request(port, { path: '/studio' })
+        assert.equal(studio.status, 200)
+        assert.match(studio.body, /Cooked: studio/)
+        const overlay = await request(port, { path: '/overlay' })
+        assert.equal(overlay.status, 200)
+        assert.match(overlay.body, /Cooked: overlay/)
+    })
+})

@@ -1,0 +1,125 @@
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+}
+
+[hidden] { display: none !important; }
+
+#overlay {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+#frame {
+    position: fixed;
+    left: 72.916667%;
+    top: 3.703704%;
+    width: 25%;
+    height: 25%;
+    box-sizing: border-box;
+    border: 4px solid #ff7a1a;
+    border-radius: 14px;
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
+    z-index: 10;
+}
+
+#frame-tag {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    max-width: calc(100% - 24px);
+    box-sizing: border-box;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(17, 18, 20, 0.86);
+    color: #fff;
+    font-size: 26px;
+    font-weight: 650;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#lower-third {
+    position: fixed;
+    left: 60px;
+    bottom: 60px;
+    max-width: 70%;
+    display: flex;
+    align-items: stretch;
+    z-index: 20;
+    background: rgba(17, 18, 20, 0.9);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.lower-third-mark {
+    width: 12px;
+    flex: none;
+    background: #ff7a1a;
+}
+
+.lower-third-text {
+    padding: 16px 28px 18px 22px;
+    min-width: 0;
+}
+
+#lower-third-name {
+    font-size: 46px;
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+#lower-third-handles {
+    margin-top: 6px;
+    font-size: 26px;
+    color: #c9ccd3;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+#card {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 8vw;
+    text-align: center;
+    background: radial-gradient(circle at 50% 35%, #23262d 0%, #111214 62%, #08090b 100%);
+}
+
+.card-inner { max-width: 80%; }
+
+#card-kicker {
+    margin-bottom: 28px;
+    color: #ff7a1a;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+}
+
+#card-title {
+    font-size: 110px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+}
+
+#card-subtitle {
+    margin-top: 28px;
+    color: #b9bcc4;
+    font-size: 38px;
+}

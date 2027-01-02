@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Cooked: studio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/studio.css">
+    <script type="module" src="/studio.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Cooked <span>studio</span></h1>
+        <p id="studio-status" role="status">Loading…</p>
+    </header>
+    <main class="studio">
+        <p class="notice">OBS must have its WebSocket server enabled: in OBS, open <strong>Tools &gt; WebSocket Server Settings</strong> and tick <strong>Enable WebSocket server</strong>. If authentication is on, set <code>OBS_WS_PASSWORD</code> before starting Cooked. Setup and details: <a href="https://github.com/podfish/cooked/blob/main/docs/studio.md" target="_blank" rel="noopener noreferrer">Studio guide</a>.</p>
+        <p id="settings-error" class="error" role="status"></p>
+
+        <div class="studio-grid">
+            <section>
+                <h2>OBS connection</h2>
+                <p id="obs-state" class="state">Checking OBS…</p>
+                <p id="obs-url" class="hint"></p>
+                <p id="obs-error" class="error" role="status"></p>
+                <button id="connect" type="button">Connect</button>
+                <button id="preset" type="button" class="secondary">Set up scenes</button>
+                <p id="preset-result" class="hint" role="status"></p>
+            </section>
+
+            <section>
+                <h2>Scenes</h2>
+                <div id="scene-buttons" class="button-row"></div>
+                <p id="scene-current" class="hint">Current scene: —</p>
+                <p id="scene-error" class="error" role="status"></p>
+            </section>
+
+            <section>
+                <h2>Stream</h2>
+                <p id="stream-state" class="state">Idle</p>
+                <button id="stream-start" type="button">Start stream</button>
+                <button id="stream-stop" type="button" class="secondary">Stop stream</button>
+                <p id="stream-error" class="error" role="status"></p>
+            </section>
+
+            <section>
+                <h2>Sync delays</h2>
+                <p class="hint">Delays picture (Render Delay filter) and sound (Sync Offset) of the same source together. Whole milliseconds from 0 to 5000.</p>
+                <label for="game-delay">Game delay (ms)</label>
+                <input id="game-delay" type="number" min="0" max="5000" step="1" inputmode="numeric">
+                <label for="camera-delay">Camera delay (ms)</label>
+                <input id="camera-delay" type="number" min="0" max="5000" step="1" inputmode="numeric">
+                <button id="apply-offsets" type="button">Apply delays</button>
+                <p id="offset-result" class="hint" role="status"></p>
+                <p id="offset-warning" class="error" role="status"></p>
+            </section>
+
+            <section class="wide">
+                <h2>Overlay</h2>
+                <p class="hint">Scene cards fill the OBS overlay and match the Cooked card scenes: picking a card switches to that scene, and switching scenes in OBS updates the card. None / Live clears the card and returns to the Game scene from a card scene. The lower third sits at the bottom left; the camera frame sits around the phone camera in the Game scene and its name tag uses the lower third's name.</p>
+                <div id="card-buttons" class="button-row">
+                    <button type="button" data-card="none">None / Live</button>
+                    <button type="button" data-card="starting-soon">Starting soon</button>
+                    <button type="button" data-card="be-right-back">Be right back</button>
+                    <button type="button" data-card="ending">Ending</button>
+                </div>
+                <div class="overlay-fields">
+                    <div>
+                        <label for="lower-name">Lower-third name</label>
+                        <input id="lower-name" type="text" maxlength="60" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div>
+                        <label for="lower-handles">Handles</label>
+                        <input id="lower-handles" type="text" maxlength="80" autocomplete="off" spellcheck="false">
+                    </div>
+                </div>
+                <button id="lower-show" type="button">Show lower third</button>
+                <button id="lower-hide" type="button" class="secondary">Hide lower third</button>
+                <label class="toggle"><input id="frame-toggle" type="checkbox"> Show camera frame</label>
+                <p id="overlay-result" class="hint" role="status"></p>
+            </section>
+
+        </div>
+    </main>
+</body>
+</html>

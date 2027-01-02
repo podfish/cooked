@@ -20,6 +20,10 @@ import { SessionManager } from './lib/sessions.js'
 import { createRouter } from './lib/router.js'
 import { wakeConsole, powerStateOf } from './lib/wake.js'
 import { PAGE_COLUMNS, csvLine, logFileName, pageCsvLine } from './lib/quality-log.js'
+import { SettingsStore } from './lib/settings.js'
+import { cameraPage, getCameraPair, newCameraPair } from './lib/camera-pair.js'
+import { OverlayStore } from './lib/overlay-state.js'
+import { Studio, restoreStudioWhenReady } from './lib/studio.js'
 
 const require = createRequire(import.meta.url)
 const XboxWebApi = require('xbox-webapi').default
@@ -29,6 +33,15 @@ const PORT = Number(process.env.COOKED_PORT || 5280)
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 
 const auth = new Auth()
+const settings = new SettingsStore()
+const overlay = new OverlayStore(settings)
+const studio = new Studio({
+    settings,
+    overlay,
+    port: PORT,
+    url: process.env.OBS_WS_URL || 'ws://127.0.0.1:4455',
+    password: process.env.OBS_WS_PASSWORD || '',
+})
 
 let client
 let clientToken
@@ -111,6 +124,21 @@ const handler = createRouter({
     },
     api: {
         'GET /api/status': async () => ({ ...auth.status(), tokenFile: auth.tokenFile }),
+        'GET /api/camera': async () => cameraPage(settings, getCameraPair(settings)),
+        'POST /api/camera/new': async () => cameraPage(settings, newCameraPair(settings)),
+        'GET /api/studio': async () => studio.status(),
+        'POST /api/studio/connect': async () => {
+            await studio.connect()
+            return { ok: true, ...(await studio.status({ connect: false })) }
+        },
+        'POST /api/studio/preset': async () => ({ ok: true, ...(await studio.ensurePreset()) }),
+        'POST /api/studio/offsets': async ({ body }) => ({ ok: true, ...(await studio.setOffsets(body)) }),
+        'POST /api/studio/scene': async ({ body }) => ({ ok: true, ...(await studio.switchScene(body.scene)) }),
+        'POST /api/studio/card': async ({ body }) => ({ ok: true, ...(await studio.setCard(body.card)) }),
+        'POST /api/studio/stream/start': async () => ({ ok: true, stream: await studio.startStream() }),
+        'POST /api/studio/stream/stop': async () => ({ ok: true, stream: await studio.stopStream() }),
+        'GET /api/overlay': async () => overlay.get(),
+        'POST /api/overlay': async ({ body }) => overlay.update(body),
         'POST /api/auth/start': async () => auth.startDeviceCode(),
         'POST /api/auth/signout': async () => { auth.signOut(); return { ok: true } },
         'GET /api/consoles': async () => ({ consoles: await listConsoles() }),
@@ -162,6 +190,7 @@ const handler = createRouter({
     },
 })
 
+let stopStudioRestore
 let viewLog
 function viewLogFile() {
     if (!viewLog) {
@@ -199,15 +228,19 @@ server.listen(PORT, HOST, async () => {
     console.log('  Cooked stream test')
     console.log('  Open http://' + HOST + ':' + PORT + ' in Chrome or Edge.')
     console.log('  OBS Browser Source URL: http://' + HOST + ':' + PORT + '/obs')
+    console.log('  Studio: http://' + HOST + ':' + PORT + '/studio')
     console.log('  Sign-in is saved to: ' + auth.tokenFile)
     console.log('  Press Ctrl+C to stop.')
     console.log('')
+    stopStudioRestore = restoreStudioWhenReady(studio)
     if (await auth.resume()) {
         console.log('  Signed in with your saved sign-in.')
     }
 })
 
 function shutdown() {
+    stopStudioRestore?.()
+    studio.close()
     sessions.stopAllTimers()
     server.close(() => process.exit(0))
     setTimeout(() => process.exit(0), 1000).unref()
