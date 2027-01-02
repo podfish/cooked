@@ -25,6 +25,7 @@ More reading:
 
 - [Design](docs/design.md): capture routes, studio, sync, relay, platform sign-ins.
 - [Architecture](docs/architecture.md): how the parts fit together, with a diagram.
+- [Studio](docs/studio.md): driving OBS from Cooked: scenes, stream start/stop, sync delays and overlays.
 
 ### Known issue fixed: sound but no picture
 

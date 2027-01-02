@@ -1,14 +1,14 @@
 // A small QR code generator for the camera page, so the phone can scan its
-// link. Byte mode, error correction level M, versions 1 to 10 (up to 213
+// link. Byte mode, error correction level M, versions 1 to 20 (up to 666
 // bytes), which is plenty for a link. No dependencies. Follows the QR code
 // standard (ISO/IEC 18004) as laid out in Project Nayuki's QR Code generator
 // (MIT). Kept apart from camera.js so it can be tested in Node.
 
-// Level M, versions 1..10: error correction codewords per block and number of blocks.
-const ECC_PER_BLOCK = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26]
-const BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5]
+// Level M, versions 1..20: error correction codewords per block and number of blocks.
+const ECC_PER_BLOCK = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26]
+const BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16]
 const FORMAT_BITS_M = 0
-const MAX_VERSION = 10
+const MAX_VERSION = 20
 
 function rawDataModules(ver) {
     let result = (16 * ver + 128) * ver + 64

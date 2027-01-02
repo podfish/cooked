@@ -40,3 +40,22 @@ test('randomToken skips biased bytes', () => {
     assert.equal(randomToken(4, fake), 'aaaa')
     assert.equal(calls, 2)
 })
+
+test('camera links stay the same without a TURN server', () => {
+    const pair = { id: 'abcDEF234567', password: 'pw23456789ab' }
+    const plain = cameraLinks(pair)
+    assert.deepEqual(cameraLinks(pair, {}), plain)
+    assert.deepEqual(cameraLinks(pair, { turn: null }), plain)
+    assert.equal(new URL(plain.phone).searchParams.has('turn'), false)
+    assert.equal(new URL(plain.obs).searchParams.has('turn'), false)
+})
+
+test('camera links add the TURN server to both links and refuse bad values', () => {
+    const pair = { id: 'abcDEF234567', password: 'pw23456789ab' }
+    const links = cameraLinks(pair, { turn: { url: 'turn:turn.example.com:3478', username: 'user', credential: 'pw' } })
+    assert.equal(new URL(links.phone).searchParams.get('turn'), 'user;pw;turn:turn.example.com:3478')
+    assert.equal(new URL(links.obs).searchParams.get('turn'), 'user;pw;turn:turn.example.com:3478')
+    assert.throws(() => cameraLinks(pair, { turn: { url: 'http://turn.example.com:3478', username: 'user', credential: 'pw' } }))
+    assert.throws(() => cameraLinks(pair, { turn: { url: 'turn:turn.example.com:3478', username: 'user' } }))
+    assert.throws(() => cameraLinks(pair, { turn: 'turn:turn.example.com:3478' }))
+})
